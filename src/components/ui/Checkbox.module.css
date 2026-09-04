@@ -1,0 +1,75 @@
+.wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+  user-select: none;
+}
+
+.wrapper:has(.input:disabled) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Hidden native input */
+.input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Custom checkbox box */
+.box {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+/* Hover on wrapper */
+.wrapper:hover:not(:has(.input:disabled)) .box {
+  border-color: var(--color-border-strong);
+}
+
+/* Checked state */
+.input:checked + .box {
+  background-color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+}
+
+/* Focus-visible on the hidden input */
+.input:focus-visible + .box {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px var(--color-accent-subtle);
+}
+
+/* Checkmark icon inside box */
+.checkIcon {
+  color: var(--color-surface);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.input:checked + .box .checkIcon {
+  opacity: 1;
+}
+
+/* Label text */
+.label {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  line-height: var(--leading-normal);
+}
