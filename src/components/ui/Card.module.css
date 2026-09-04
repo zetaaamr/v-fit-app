@@ -1,0 +1,26 @@
+.card {
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.noBorder {
+  border-color: transparent;
+}
+
+.elevated {
+  border-color: transparent;
+  box-shadow: var(--shadow-sm);
+}
+
+.elevated:hover {
+  box-shadow: var(--shadow-md);
+  transition: box-shadow var(--duration-base) var(--ease-standard);
+}
+
+/* ── Padding ── */
+.padNone { padding: 0; }
+.padSm   { padding: var(--space-4); }
+.padMd   { padding: var(--space-6); }
+.padLg   { padding: var(--space-8); }

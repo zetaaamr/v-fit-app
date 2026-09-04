@@ -1,0 +1,200 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+/* ==========================================================================
+   IMAGE
+   ========================================================================== */
+
+.imageWrapper {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background-color: var(--color-surface-muted);
+}
+
+.imageLink {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  transition:
+    transform var(--duration-slow) var(--ease-standard);
+}
+
+.card:hover .image {
+  transform: scale(1.04);
+}
+
+.imagePlaceholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+}
+
+/* ==========================================================================
+   WISHLIST
+   ========================================================================== */
+
+.wishlistBtn {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: var(--z-raised);
+  opacity: 0;
+  transform: scale(0.92);
+  transition:
+    opacity var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard);
+}
+
+.card:hover .wishlistBtn,
+.card:focus-within .wishlistBtn {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ==========================================================================
+   BODY
+   ========================================================================== */
+
+.body {
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.infoLink {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.infoLink:hover {
+  color: inherit;
+}
+
+.category {
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.name {
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  color: var(--color-text-primary);
+}
+
+.price {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+/* ==========================================================================
+   ACTION
+   ========================================================================== */
+
+.actions {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+/* ==========================================================================
+   TOUCH DEVICES
+   ========================================================================== */
+
+@media (hover: none) {
+  .wishlistBtn {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ==========================================================================
+   MOBILE
+   ========================================================================== */
+
+@media (max-width: 639px) {
+  .body {
+    padding: var(--space-3);
+  }
+
+  .actions {
+    padding: 0 var(--space-3) var(--space-3);
+  }
+
+  .category {
+    font-size: 9px;
+  }
+
+  .name,
+  .price {
+    font-size: var(--text-xs);
+  }
+
+  .wishlistBtn {
+    top: var(--space-2);
+    right: var(--space-2);
+  }
+}
+
+/* ==========================================================================
+   REDUCED MOTION
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover .image {
+    transform: none;
+  }
+
+  .wishlistBtn,
+  .card:hover .wishlistBtn,
+  .card:focus-within .wishlistBtn {
+    transform: none;
+    transition: none;
+  }
+
+  .image {
+    transition: none;
+  }
+}

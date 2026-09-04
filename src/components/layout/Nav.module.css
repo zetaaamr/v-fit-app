@@ -1,0 +1,109 @@
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-sticky);
+  height: var(--nav-height);
+  /* Slightly frosted: semi-transparent background with subtle blur */
+  background-color: rgba(247, 245, 240, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+/* ── Brand ── */
+.brand {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-extrabold);
+  letter-spacing: var(--tracking-widest);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  text-transform: uppercase;
+  flex-shrink: 0;
+  transition: color var(--duration-base) var(--ease-standard);
+  /* Consistent optical size */
+  line-height: 1;
+}
+
+.brand:hover {
+  color: var(--color-accent);
+}
+
+/* ── Primary links ── */
+.primaryLinks {
+  display: none;
+  align-items: center;
+  gap: var(--space-10);
+  /* Center links visually */
+  flex: 1;
+  justify-content: center;
+}
+
+@media (min-width: 768px) {
+  .primaryLinks {
+    display: flex;
+  }
+}
+
+.navLink {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  padding-block: var(--space-2);
+  position: relative;
+  transition: color var(--duration-base) var(--ease-standard);
+  white-space: nowrap;
+}
+
+/* Animated underline */
+.navLink::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+
+.navLink:hover {
+  color: var(--color-text-primary);
+}
+
+.navLink:hover::after {
+  transform: scaleX(1);
+}
+
+.navLink.active {
+  color: var(--color-text-primary);
+}
+
+.navLink.active::after {
+  transform: scaleX(1);
+  background-color: var(--color-text-primary);
+}
+
+/* ── Action icons ── */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
