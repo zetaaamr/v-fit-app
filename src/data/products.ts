@@ -14,20 +14,21 @@ export const products: Product[] = [
     category: 'top',
     price: 1_290_000,
     colors: [
-      { name: 'Sand', hex: '#D4C4A8' },
+      { name: 'Cocoa', hex: '#684638' },
       { name: 'Ivory', hex: '#F5F0E8' },
       { name: 'Slate', hex: '#6B7280' },
     ],
     images: [
       {
         src: '/images/products/top-001/front.jpg',
-        alt: 'Structured Linen Blazer — front view, Sand colorway',
+        alt: 'Structured Linen Blazer — front view, Cocoa colorway',
       },
       {
         src: '/images/products/top-001/detail.jpg',
         alt: 'Structured Linen Blazer — collar and lapel detail',
       },
     ],
+    tryOnImage: '/images/slb_coklat.jpeg',
     description:
       'A relaxed-fit linen blazer with structured shoulders and a single-button closure. Crafted from washed linen for a sophisticated yet effortless silhouette.',
     sizes: ['XS', 'S', 'M', 'L', 'XL'],
