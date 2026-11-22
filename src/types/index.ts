@@ -50,6 +50,7 @@ export type Product = {
   price: number;
   colors: ColorSwatch[];
   images: ProductImage[];
+  tryOnImage?: string;
   description: string;
   sizes: ClothingSize[];
   sizeChart: SizeChartEntry[];

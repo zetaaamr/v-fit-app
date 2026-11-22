@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { Section } from '@/components/ui/Section';
 import { Container } from '@/components/ui/Container';
 
-import { TryOnHandoff } from '@/components/product/TryOnHandoff';
+import { TryOnStudio } from '@/components/product/TryOnStudio';
 
 import { getProductById } from '@/data/products';
 
@@ -61,7 +61,7 @@ export default async function TryOnPage({
   return (
     <Section spacing="lg">
       <Container size="xl">
-        <TryOnHandoff
+        <TryOnStudio
           product={product}
           selectedSize={parseSize(
             params.size
