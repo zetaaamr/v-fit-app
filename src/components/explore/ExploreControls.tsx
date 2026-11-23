@@ -26,10 +26,10 @@ const CATEGORIES: Array<{
   value: ExploreCategory;
   label: string;
 }> = [
-  { value: 'all', label: 'All' },
-  { value: 'top', label: 'Tops' },
-  { value: 'bottom', label: 'Bottoms' },
-  { value: 'dress', label: 'Dresses' },
+  { value: 'all', label: 'Semua' },
+  { value: 'top', label: 'Atasan' },
+  { value: 'bottom', label: 'Bawahan' },
+  { value: 'dress', label: 'Dress' },
 ];
 
 const SIZES: Array<ClothingSize> = [
@@ -65,7 +65,7 @@ export function ExploreControls({
       <div className={styles.topRow}>
         <div className={styles.search}>
           <label htmlFor="explore-search" className={styles.visuallyHidden}>
-            Search products
+            Cari produk
           </label>
 
           <Search
@@ -80,7 +80,7 @@ export function ExploreControls({
             type="search"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Search the collection"
+            placeholder="Cari koleksi"
             className={styles.searchInput}
             autoComplete="off"
           />
@@ -88,7 +88,7 @@ export function ExploreControls({
 
         <div className={styles.meta}>
           <span className={styles.resultCount}>
-            {resultCount} {resultCount === 1 ? 'piece' : 'pieces'}
+            {resultCount} produk
           </span>
 
           {hasFilters && (
@@ -98,7 +98,7 @@ export function ExploreControls({
               onClick={onClear}
             >
               <RotateCcw size={13} strokeWidth={1.5} aria-hidden="true" />
-              Clear
+              Hapus
             </button>
           )}
         </div>
@@ -107,7 +107,7 @@ export function ExploreControls({
       <div className={styles.bottomRow}>
         <div
           className={styles.categoryGroup}
-          aria-label="Filter by category"
+          aria-label="Filter berdasarkan kategori"
         >
           {CATEGORIES.map((item) => {
             const isActive = category === item.value;
@@ -130,7 +130,7 @@ export function ExploreControls({
 
         <div className={styles.secondaryControls}>
           <label htmlFor="explore-size" className={styles.selectLabel}>
-            Size
+            Ukuran
           </label>
 
           <select
@@ -141,7 +141,7 @@ export function ExploreControls({
             }
             className={styles.select}
           >
-            <option value="all">All sizes</option>
+            <option value="all">Semua ukuran</option>
 
             {SIZES.map((item) => (
               <option key={item} value={item}>
@@ -165,7 +165,7 @@ export function ExploreControls({
               aria-hidden="true"
             />
 
-            <span>Wishlist</span>
+            <span>Favorit</span>
 
             <span className={styles.wishlistCount}>
               {wishlistCount}
@@ -176,11 +176,11 @@ export function ExploreControls({
 
       {hasFilters && (
         <p className={styles.filterSummary} aria-live="polite">
-          Showing {resultCount} {resultCount === 1 ? 'piece' : 'pieces'}
-          {category !== 'all' ? ` in ${getCategoryLabel(category)}` : ''}
-          {size !== 'all' ? ` available in ${size}` : ''}
-          {showWishlistOnly ? ' from your wishlist' : ''}
-          {query.trim() ? ` matching “${query.trim()}”` : ''}
+          Menampilkan {resultCount} produk
+          {category !== 'all' ? ` dalam ${getCategoryLabel(category)}` : ''}
+          {size !== 'all' ? ` ukuran ${size}` : ''}
+          {showWishlistOnly ? ' dari favorit kamu' : ''}
+          {query.trim() ? ` yang cocok dengan "${query.trim()}"` : ''}
         </p>
       )}
     </div>
@@ -190,5 +190,5 @@ export function ExploreControls({
 function getCategoryLabel(category: ExploreCategory): string {
   const match = CATEGORIES.find((item) => item.value === category);
 
-  return match?.label ?? 'All';
+  return match?.label ?? 'Semua';
 }

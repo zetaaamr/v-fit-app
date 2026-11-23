@@ -17,14 +17,14 @@ export function FeaturedCollection() {
       <Container size="xl">
         <div className={styles.header}>
           <div className={styles.headerText}>
-            <span className={styles.eyebrow}>The Collection</span>
-            <h2 className={styles.title}>THE EDIT.</h2>
+            <span className={styles.eyebrow}>Pilihan Editor</span>
+            <h2 className={styles.title}>PILIHAN EDITOR.</h2>
             <p className={styles.description}>
-              Selected pieces to start your next look.
+              Pilihan terbaik untuk memulai tampilan berikutmu.
             </p>
           </div>
           <Button as="a" href="/explore" variant="ghost" size="md">
-            View All &rarr;
+            Lihat Semua &rarr;
           </Button>
         </div>
 

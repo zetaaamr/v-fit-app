@@ -1,6 +1,6 @@
 .wrapper {
   padding-block: var(--space-20);
-  background-color: var(--color-surface);
+  background-color: var(--color-bg);
   border-top: var(--border-width) solid var(--color-border);
 }
 
@@ -32,7 +32,7 @@
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-widest);
   text-transform: uppercase;
-  color: var(--color-text-secondary);
+  color: var(--color-accent);
 }
 
 .title {

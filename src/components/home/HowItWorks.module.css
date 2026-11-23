@@ -1,6 +1,6 @@
 .wrapper {
   padding-block: var(--space-20);
-  background-color: var(--color-surface);
+  background-color: var(--color-bg);
   border-top: var(--border-width) solid var(--color-border);
 }
 
@@ -125,12 +125,13 @@
   font-family: var(--font-display);
   font-size: var(--text-4xl);
   font-weight: var(--weight-extrabold);
-  color: var(--color-border-strong);
+  color: var(--color-accent);
   line-height: var(--leading-none);
   transition:
     color var(--duration-base) var(--ease-standard),
     transform var(--duration-base) var(--ease-spring);
   display: inline-block;
+  opacity: 0.6;
 }
 
 .stepTitle {

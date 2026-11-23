@@ -1,29 +1,29 @@
 /* ==========================================================================
-   V-FIT Design Tokens — v1.1 (Phase 1)
+   V-FIT Design Tokens — v2.0 (Light / Clean / Zalora-style)
    All CSS custom properties are defined here. Import this file once via
    globals.css. Never duplicate these values inside component modules.
    ========================================================================== */
 
 :root {
-  /* ---------- Color — Brand Palette ---------- */
-  --color-bg:             #F7F5F0;
-  --color-text-primary:   #171717;
-  --color-text-secondary: #6F6B64;
+  /* ---------- Color — Brand Palette (WHITE / LIGHT — Zalora style) ---------- */
+  --color-bg:             #FFFFFF;
+  --color-text-primary:   #111111;
+  --color-text-secondary: #757575;
   --color-surface:        #FFFFFF;
-  --color-surface-muted:  #F0EDE7;   /* subtle tinted surface for hover states */
-  --color-border:         #E5E1D9;
-  --color-border-strong:  #C8C3BA;   /* stronger border for focused/interactive elements */
-  --color-accent:         #7B6958;
-  --color-accent-hover:   #6A5A4A;
-  --color-accent-subtle:  #F0EAE3;   /* very light accent tint for badges/chips */
-  --color-success:        #68745D;
+  --color-surface-muted:  #F5F5F5;
+  --color-border:         #E8E8E8;
+  --color-border-strong:  #CCCCCC;
+  --color-accent:         #111111;
+  --color-accent-hover:   #333333;
+  --color-accent-subtle:  #F0F0F0;
+  --color-success:        #2D7A3A;
 
   /* ---------- Color — Semantic / Functional ---------- */
-  --color-error:          #A0392B;
-  --color-error-bg:       #FDF2F0;
-  --color-disabled:       #B8B4AD;
-  --color-overlay:        rgba(23, 23, 23, 0.52);
-  --color-focus-ring:     #7B6958;
+  --color-error:          #CC0000;
+  --color-error-bg:       #FFF5F5;
+  --color-disabled:       #AAAAAA;
+  --color-overlay:        rgba(0, 0, 0, 0.45);
+  --color-focus-ring:     #111111;
 
   /* ---------- Typography — Family ---------- */
   --font-display: 'Manrope', sans-serif;
@@ -90,11 +90,11 @@
   --border-width: 1px;
 
   /* ---------- Shadow ---------- */
-  --shadow-xs: 0 1px 2px rgba(23, 23, 23, 0.04);
-  --shadow-sm: 0 1px 4px rgba(23, 23, 23, 0.06);
-  --shadow-md: 0 4px 16px rgba(23, 23, 23, 0.08);
-  --shadow-lg: 0 8px 28px rgba(23, 23, 23, 0.10);
-  --shadow-xl: 0 20px 48px rgba(23, 23, 23, 0.12);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.10);
+  --shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.12);
 
   /* ---------- Motion ---------- */
   --duration-fast:   120ms;

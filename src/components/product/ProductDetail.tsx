@@ -139,6 +139,14 @@ export function ProductDetail({
         <ProductGallery
           productName={product.name}
           images={product.images}
+          model3d={{
+            product,
+            color:
+              product.colors.find((c) => c.name === selectedColor)?.hex ??
+              product.colors[0]?.hex ??
+              '#7B6958',
+            size: selectedSize ?? sizeRecommendation.size,
+          }}
         />
 
         <aside

@@ -6,16 +6,16 @@ export function ExploreHeader() {
     <header className={styles.header}>
       <Container size="xl">
         <div className={styles.content}>
-          <p className={styles.eyebrow}>THE V-FIT COLLECTION</p>
+          <p className={styles.eyebrow}>KOLEKSI V-FIT</p>
 
           <h1 className={styles.title}>
-            FIND YOUR
-            <span> NEXT LOOK.</span>
+            KOLEKSI
+            <span> TERBARU.</span>
           </h1>
 
           <p className={styles.description}>
-            Explore pieces selected for modern wardrobes, then see how they
-            work on you before you decide.
+            Temukan pakaian pilihan untuk lemari pakaian modern. Coba langsung
+            di badanmu sebelum kamu memutuskan.
           </p>
         </div>
       </Container>

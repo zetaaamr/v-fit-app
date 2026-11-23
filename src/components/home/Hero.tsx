@@ -1,86 +1,74 @@
 import React from 'react';
-import Image from 'next/image';
-import { Shirt, Check } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import Link from 'next/link';
 import { Container } from '@/components/ui/Container';
 import styles from './Hero.module.css';
+
+const PALETTE_SWATCHES = [
+  { color: '#C9A96E', label: 'Gold' },
+  { color: '#F5F3EE', label: 'Warm White' },
+  { color: '#9E9B95', label: 'Stone' },
+  { color: '#1A1A1A', label: 'Onyx' },
+  { color: '#2E2E2E', label: 'Graphite' },
+  { color: '#6B8F5E', label: 'Sage' },
+];
 
 export function Hero() {
   return (
     <section className={styles.hero} aria-labelledby="hero-headline">
       <Container size="2xl">
         <div className={styles.heroInner}>
-          
-          {/* ── Left: Content ── */}
+
+          {/* ── Left: Editorial content ── */}
           <div className={styles.content}>
-            <span className={styles.eyebrow}>
-              Virtual Fashion &middot; Smart Fit &middot; Confident Style
+            <span className={styles.eyebrow} aria-hidden="true">
+              — V·FIT 2026
             </span>
             <h1 id="hero-headline" className={styles.headline}>
-              YOUR NEXT LOOK,
-              <span className={styles.accent}>ON YOU.</span>
+              TEMUKAN
+              <span className={styles.accentLine}>GAYAMU.</span>
             </h1>
             <p className={styles.subline}>
-              Try clothes virtually, find your best fit, and shop with more confidence.
+              Coba baju secara virtual. Tampil percaya diri sebelum beli.
             </p>
             <div className={styles.actions}>
-              <Button 
-                as="a"
-                href="/try-on"
-                variant="primary" 
-                size="lg" 
-              >
-                Try It On
-              </Button>
-              <Button 
-                as="a"
-                href="/explore"
-                variant="secondary" 
-                size="lg" 
-              >
-                Explore Collection &rarr;
-              </Button>
+              <Link href="/try-on" className={styles.ctaPrimary}>
+                Mulai Virtual Try-On
+              </Link>
+              <Link href="/explore" className={styles.ctaSecondary}>
+                Lihat Koleksi
+              </Link>
             </div>
           </div>
 
-          {/* ── Right: Visual ── */}
-          <div className={styles.visual}>
-            <div className={styles.imageWrapper}>
-              <Image
-                src="/images/home-hero.png"
-                alt="Fashion model wearing a minimal oversized blazer"
-                fill
-                priority
-                sizes="(max-width: 1023px) 100vw, 60vw"
-                className={styles.image}
-              />
-            </div>
+          {/* ── Right: Fashion lookbook panel ── */}
+          <div className={styles.visual} aria-hidden="true">
+            <div className={styles.visualInner}>
+              <div className={styles.lookbookLabel}>
+                <span className={styles.lookbookEyebrow}>Koleksi</span>
+                <span className={styles.lookbookTitle}>MUSIM INI</span>
+              </div>
 
-            {/* Floating UI Cards */}
-            <div className={`${styles.floatingCard} ${styles.cardA}`} aria-hidden="true">
-              <div className={styles.cardIcon}>
-                <Shirt size={16} />
+              <div className={styles.swatchGrid}>
+                {PALETTE_SWATCHES.map((s) => (
+                  <div
+                    key={s.label}
+                    className={styles.swatch}
+                    style={{ backgroundColor: s.color }}
+                    title={s.label}
+                  />
+                ))}
               </div>
-              <div className={styles.cardText}>
-                <span className={styles.cardLabel}>Virtual Try-On</span>
-                <span className={styles.cardValue}>Essential Oversized Tee</span>
-              </div>
-            </div>
 
-            <div className={`${styles.floatingCard} ${styles.cardB}`} aria-hidden="true">
-              <div className={styles.cardIcon}>
-                <Check size={16} className={styles.cardHighlight} />
-              </div>
-              <div className={styles.cardText}>
-                <span className={styles.cardLabel}>Recommended Size</span>
-                <span className={styles.cardValue}>
-                  M &middot; <span className={styles.cardHighlight}>94% Fit</span>
-                </span>
+              <div className={styles.lookbookAccentBar} />
+              <div className={styles.lookbookAccentDot} />
+
+              <div className={styles.lookbookCaption}>
+                <span>Paleta warna editorial musim ini.</span>
+                <span>Virtual Try-On · AR Fashion</span>
               </div>
             </div>
-            
           </div>
-          
+
         </div>
       </Container>
     </section>

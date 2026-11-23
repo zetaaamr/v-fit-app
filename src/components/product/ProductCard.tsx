@@ -1,28 +1,27 @@
 'use client';
 
-import React, {
-  useEffect,
-  useState,
-} from 'react';
+import React, { useEffect, useState } from 'react';
 
-import Image from 'next/image';
 import Link from 'next/link';
 
-import {
-  Heart,
-  Shirt,
-} from 'lucide-react';
+import { Heart } from 'lucide-react';
 
-import type {
-  Product,
-} from '@/types';
+import type { Product } from '@/types';
 
 import { formatPrice } from '@/lib/utils';
 
 import { IconButton } from '@/components/ui/IconButton';
-import { Button } from '@/components/ui/Button';
+
+import { Garment3DViewer } from './Garment3DViewer';
 
 import styles from './ProductCard.module.css';
+
+const CATEGORY_LABELS: Record<string, string> = {
+  top: 'Atasan',
+  bottom: 'Bawahan',
+  dress: 'Dress',
+  outerwear: 'Outer',
+};
 
 export interface ProductCardProps {
   product: Product;
@@ -45,114 +44,56 @@ export function ProductCard({
   onTryOn,
   isWishlisted = false,
 }: ProductCardProps) {
-  const [
-    wishlisted,
-    setWishlisted,
-  ] = useState(
-    isWishlisted
-  );
-
-  const [
-    imageFailed,
-    setImageFailed,
-  ] = useState(false);
-
-  const primaryImage =
-    product.images[0];
+  const [wishlisted, setWishlisted] = useState(isWishlisted);
+  const [colorName, setColorName] = useState(product.colors[0]?.name ?? '');
 
   useEffect(() => {
-    setWishlisted(
-      isWishlisted
-    );
-  }, [
-    isWishlisted,
-  ]);
+    setWishlisted(isWishlisted);
+  }, [isWishlisted]);
 
   useEffect(() => {
-    setImageFailed(false);
-  }, [
-    product.id,
-    primaryImage?.src,
-  ]);
+    setColorName(product.colors[0]?.name ?? '');
+  }, [product.id, product.colors]);
+
+  const activeColor =
+    product.colors.find((c) => c.name === colorName) ?? product.colors[0];
 
   const handleWishlist = () => {
-    const next =
-      !wishlisted;
-
+    const next = !wishlisted;
     setWishlisted(next);
-
-    onWishlist?.(
-      product.id,
-      next
-    );
+    onWishlist?.(product.id, next);
   };
 
   const handleTryOn = (
-    event:
-      React.MouseEvent<HTMLButtonElement>
+    event: React.MouseEvent<HTMLButtonElement>
   ) => {
     event.preventDefault();
     event.stopPropagation();
-
-    onTryOn?.(
-      product.id
-    );
+    onTryOn?.(product.id);
   };
 
   return (
-    <article
-      className={styles.card}
-    >
+    <article className={styles.card}>
+      {/* Accent color line — product's first color */}
       <div
-        className={
-          styles.imageWrapper
-        }
-      >
+        className={styles.accentLine}
+        style={{ '--accent-line-color': activeColor?.hex } as React.CSSProperties}
+      />
+
+      <div className={styles.imageWrapper}>
         <Link
           href={`/explore/${product.id}`}
-          className={
-            styles.imageLink
-          }
+          className={styles.imageLink}
           aria-label={`View ${product.name}`}
         >
-          {primaryImage &&
-          !imageFailed ? (
-            <Image
-              src={primaryImage.src}
-              alt={primaryImage.alt}
-              fill
-              className={
-                styles.image
-              }
-              sizes="(max-width: 639px) 50vw, (max-width: 900px) 50vw, (max-width: 1199px) 33vw, 25vw"
-              onError={() =>
-                setImageFailed(true)
-              }
-            />
-          ) : (
-            <div
-              className={
-                styles.imagePlaceholder
-              }
-              aria-hidden="true"
-            >
-              <Shirt
-                size={32}
-                strokeWidth={1.5}
-              />
-
-              <span>
-                {product.category}
-              </span>
-            </div>
-          )}
+          <Garment3DViewer
+            product={product}
+            color={activeColor?.hex ?? '#C9A96E'}
+          />
         </Link>
 
-        <div
-          className={
-            styles.wishlistBtn
-          }
-        >
+
+        <div className={styles.wishlistBtn}>
           <IconButton
             label={
               wishlisted
@@ -162,87 +103,70 @@ export function ProductCard({
             icon={
               <Heart
                 size={15}
-                fill={
-                  wishlisted
-                    ? 'currentColor'
-                    : 'none'
-                }
+                fill={wishlisted ? 'currentColor' : 'none'}
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
             }
-            onClick={
-              handleWishlist
-            }
+            onClick={handleWishlist}
             variant="outline"
             size="sm"
             style={{
-              backgroundColor:
-                'var(--color-surface)',
-
-              color:
-                wishlisted
-                  ? 'var(--color-accent)'
-                  : 'var(--color-text-primary)',
-
-              borderColor:
-                wishlisted
-                  ? 'var(--color-accent)'
-                  : 'var(--color-border)',
+              backgroundColor: 'var(--color-surface)',
+              color: wishlisted
+                ? 'var(--color-accent)'
+                : 'var(--color-text-primary)',
+              borderColor: wishlisted
+                ? 'var(--color-accent)'
+                : 'var(--color-border)',
+              borderRadius: 0,
             }}
           />
         </div>
       </div>
 
-      <div
-        className={styles.body}
-      >
+      <div className={styles.body}>
         <Link
           href={`/explore/${product.id}`}
-          className={
-            styles.infoLink
-          }
+          className={styles.infoLink}
           aria-label={`View details for ${product.name}`}
         >
-          <span
-            className={
-              styles.category
-            }
-          >
-            {product.category}
-          </span>
+          <span className={styles.category}>{CATEGORY_LABELS[product.category] ?? product.category}</span>
 
-          <h3
-            className={styles.name}
-          >
-            {product.name}
-          </h3>
-
-          <p
-            className={styles.price}
-          >
-            {formatPrice(
-              product.price
-            )}
-          </p>
+          <div className={styles.infoLinkInner}>
+            <h3 className={styles.name}>{product.name}</h3>
+            <p className={styles.price}>{formatPrice(product.price)}</p>
+          </div>
         </Link>
+
+        {product.colors.length > 1 && (
+          <div className={styles.swatches} role="group" aria-label="Color">
+            {product.colors.map((c) => (
+              <button
+                key={c.name}
+                type="button"
+                title={c.name}
+                aria-label={c.name}
+                aria-pressed={c.name === activeColor?.name}
+                className={`${styles.swatch} ${
+                  c.name === activeColor?.name ? styles.swatchActive : ''
+                }`}
+                style={{ backgroundColor: c.hex }}
+                onClick={() => setColorName(c.name)}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
-      <div
-        className={
-          styles.actions
-        }
-      >
-        <Button
-          variant="primary"
-          size="sm"
-          fullWidth
-          onClick={
-            handleTryOn
-          }
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.tryOnBtn}
+          onClick={handleTryOn}
         >
-          Try It On
-        </Button>
+          COBA SEKARANG
+        </button>
       </div>
     </article>
   );

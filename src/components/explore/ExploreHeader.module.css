@@ -1,3 +1,7 @@
+/* ==========================================================================
+   EXPLORE HEADER — Light/White
+   ========================================================================== */
+
 .header {
   padding-block: var(--space-16) var(--space-12);
   background-color: var(--color-bg);
@@ -18,7 +22,7 @@
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-widest);
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-text-secondary);
 }
 
 .title {
@@ -33,7 +37,7 @@
 
 .title span {
   display: block;
-  color: var(--color-accent);
+  color: var(--color-text-secondary);
 }
 
 .description {

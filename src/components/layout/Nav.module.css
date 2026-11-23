@@ -5,10 +5,8 @@
   right: 0;
   z-index: var(--z-sticky);
   height: var(--nav-height);
-  /* Slightly frosted: semi-transparent background with subtle blur */
-  background-color: rgba(247, 245, 240, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  /* Solid dark — no blur, no transparency */
+  background-color: var(--color-bg);
   border-bottom: var(--border-width) solid var(--color-border);
 }
 
@@ -23,20 +21,20 @@
 /* ── Brand ── */
 .brand {
   font-family: var(--font-display);
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
   font-weight: var(--weight-extrabold);
-  letter-spacing: var(--tracking-widest);
+  letter-spacing: -0.04em;
   color: var(--color-text-primary);
   text-decoration: none;
   text-transform: uppercase;
   flex-shrink: 0;
-  transition: color var(--duration-base) var(--ease-standard);
+  transition: opacity var(--duration-base) var(--ease-standard);
   /* Consistent optical size */
   line-height: 1;
 }
 
 .brand:hover {
-  color: var(--color-accent);
+  opacity: 0.6;
 }
 
 /* ── Primary links ── */
@@ -92,12 +90,12 @@
 }
 
 .navLink.active {
-  color: var(--color-text-primary);
+  color: var(--color-accent);
 }
 
 .navLink.active::after {
   transform: scaleX(1);
-  background-color: var(--color-text-primary);
+  background-color: var(--color-accent);
 }
 
 /* ── Action icons ── */

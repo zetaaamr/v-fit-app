@@ -117,14 +117,14 @@ export function ProductGrid() {
         <div className={styles.collectionHeader}>
           <div>
             <p className={styles.eyebrow}>
-              SHOP THE COLLECTION
+              BELANJA KOLEKSI
             </p>
 
             <h2
               id="collection-heading"
               className={styles.heading}
             >
-              The Edit
+              Koleksi Kami
             </h2>
           </div>
         </div>
@@ -144,16 +144,16 @@ export function ProductGrid() {
         ) : (
           <div className={styles.empty}>
             <span className={styles.emptyEyebrow}>
-              NO MATCHES
+              TIDAK ADA HASIL
             </span>
 
             <h3 className={styles.emptyTitle}>
-              Nothing found just yet.
+              Produk tidak ditemukan.
             </h3>
 
             <p className={styles.emptyDescription}>
-              Try adjusting your search or removing one of the
-              filters to discover more pieces.
+              Coba ubah pencarianmu atau hapus salah satu filter
+              untuk menemukan lebih banyak pilihan.
             </p>
 
             <button
@@ -161,7 +161,7 @@ export function ProductGrid() {
               className={styles.emptyButton}
               onClick={handleClear}
             >
-              Clear filters
+              Hapus filter
             </button>
           </div>
         )}

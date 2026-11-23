@@ -9,9 +9,9 @@ import { cn } from '@/lib/utils';
 import styles from './Nav.module.css';
 
 const PRIMARY_LINKS = [
-  { href: '/explore', label: 'Explore' },
-  { href: '/try-on',  label: 'Try On' },
-  { href: '/looks',   label: 'Looks' },
+  { href: '/explore', label: 'KOLEKSI' },
+  { href: '/try-on',  label: 'COBA' },
+  { href: '/looks',   label: 'INSPIRASI' },
 ];
 
 export function Nav() {
@@ -22,7 +22,7 @@ export function Nav() {
       <Container as="div" size="2xl" className={styles.inner}>
         {/* Brand */}
         <Link href="/" className={styles.brand} aria-label="V-FIT home">
-          V-FIT
+          V·FIT
         </Link>
 
         {/* Primary navigation links */}

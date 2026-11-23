@@ -3,18 +3,16 @@ import type { Metadata } from 'next';
 import { Section } from '@/components/ui/Section';
 import { Container } from '@/components/ui/Container';
 
-import { TryOnStudio } from '@/components/product/TryOnStudio';
-
 import { getProductById } from '@/data/products';
 
-import type {
-  ClothingSize,
-} from '@/types';
+import type { ClothingSize } from '@/types';
+
+import { TryOnPageClient } from './TryOnPageClient';
 
 export const metadata: Metadata = {
   title: 'Virtual Try-On',
   description:
-    'Prepare a V-FIT virtual try-on session with your selected product, size, and color.',
+    'Try on clothes virtually using your camera with real-time ML body detection.',
 };
 
 interface TryOnPageProps {
@@ -48,27 +46,19 @@ function parseSize(
 export default async function TryOnPage({
   searchParams,
 }: TryOnPageProps) {
-  const params =
-    await searchParams;
+  const params = await searchParams;
 
-  const product =
-    params.product
-      ? getProductById(
-          params.product
-        )
-      : undefined;
+  const product = params.product
+    ? getProductById(params.product)
+    : undefined;
 
   return (
     <Section spacing="lg">
       <Container size="xl">
-        <TryOnStudio
-          product={product}
-          selectedSize={parseSize(
-            params.size
-          )}
-          selectedColor={
-            params.color
-          }
+        <TryOnPageClient
+          product={product ?? null}
+          selectedSize={parseSize(params.size) ?? null}
+          selectedColor={params.color ?? null}
         />
       </Container>
     </Section>

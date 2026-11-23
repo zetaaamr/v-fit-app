@@ -5,18 +5,18 @@ import styles from './HowItWorks.module.css';
 const STEPS = [
   {
     number: '01',
-    title: 'Try',
-    desc: 'Choose a piece and see it on you virtually.',
+    title: 'Pilih Pakaian',
+    desc: 'Browse koleksi kami dan pilih pakaian yang ingin kamu coba.',
   },
   {
     number: '02',
-    title: 'Fit',
-    desc: 'Get a smart size recommendation based on your profile and the garment.',
+    title: 'Coba Virtual',
+    desc: 'Gunakan kamera atau upload foto untuk melihat pakaian langsung di badanmu.',
   },
   {
     number: '03',
-    title: 'Style',
-    desc: 'Discover combinations that complete the look.',
+    title: 'Belanja Percaya Diri',
+    desc: 'Dapatkan rekomendasi ukuran yang tepat dan belanja tanpa ragu.',
   },
 ];
 
@@ -26,10 +26,10 @@ export function HowItWorks() {
       <Container size="xl">
         <div className={styles.inner}>
           <div className={styles.header}>
-            <h2 className={styles.title}>SHOP WITH MORE CONFIDENCE.</h2>
+            <h2 className={styles.title}>BELANJA LEBIH PERCAYA DIRI.</h2>
             <p className={styles.description}>
-              From choosing the right size to seeing how a piece works with your
-              wardrobe, V-FIT helps you make better fashion decisions before you buy.
+              Dari memilih ukuran yang tepat hingga melihat pakaian sesuai gaya hidupmu —
+              V-FIT membantu kamu membuat keputusan fashion yang lebih baik sebelum membeli.
             </p>
           </div>
           
