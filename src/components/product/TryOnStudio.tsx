@@ -19,8 +19,18 @@ import {
 
 import type { ClothingSize, Product } from '@/types';
 import { Button } from '@/components/ui/Button';
+import {
+  computeGarmentRect,
+  computeSizeScaleFactor,
+  isLandmarkUsable,
+  normToFrame,
+  smoothGarmentRect,
+} from '@/lib/tryon/geometry';
+import type { CoverLayout, GarmentRect, NormLandmark } from '@/lib/tryon/geometry';
 
 import styles from './TryOnStudio.module.css';
+
+// ─── Props ────────────────────────────────────────────────────────────────────
 
 interface TryOnStudioProps {
   product?: Product;
@@ -28,79 +38,150 @@ interface TryOnStudioProps {
   selectedColor?: string;
 }
 
-type PoseAlignment = {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-  rotation: number;
-};
+// ─── Constants ────────────────────────────────────────────────────────────────
 
 const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const SEGMENTATION_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
 
-const buildGarmentSvg = (product: Product, color: string) => {
+/** 10 MB – generous limit that covers high-res phone photos without blocking reasonable use. */
+const MAX_UPLOAD_SIZE = 10 * 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+
+/** Pose detection runs at ~15 fps (every 66 ms). */
+const POSE_INTERVAL_MS = 66;
+/** Segmentation runs at ~5.5 fps (every 180 ms). */
+const SEG_INTERVAL_MS = 180;
+
+// ─── Garment SVG fallback ─────────────────────────────────────────────────────
+
+/**
+ * Builds a category-specific SVG garment silhouette colored with the selected
+ * color swatch. Used when no matching raster asset exists for the chosen color.
+ *
+ * SVGs use a fixed viewBox so the caller can resize freely. The hex color is
+ * embedded directly — no untrusted external content is injected.
+ */
+function buildGarmentSvg(product: Product, color: string): string {
   const swatch =
-    product.colors.find((entry) => entry.name === color) ?? product.colors[0] ?? {
-      name: 'Sand',
-      hex: '#D9C5A6',
-    };
+    product.colors.find((c) => c.name === color) ??
+    product.colors[0] ?? { name: 'Sand', hex: '#D9C5A6' };
 
-  const fill = swatch.hex;
+  const f = swatch.hex; // fill shorthand
 
-  const shapes: Record<string, string> = {
-    top: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440">
-        <rect x="80" y="46" width="200" height="210" rx="34" fill="${fill}" opacity="0.96"/>
-        <path d="M118 96 L86 164 L68 246 L120 228 L136 168 L178 136 L182 136 L224 168 L240 228 L292 246 L274 164 L246 96 Z" fill="${fill}" opacity="0.92"/>
-        <rect x="102" y="250" width="32" height="132" rx="14" fill="${fill}" opacity="0.9"/>
-        <rect x="226" y="250" width="32" height="132" rx="14" fill="${fill}" opacity="0.9"/>
-        <path d="M142 64 L110 12 L165 40 L181 76 Z" fill="${fill}" opacity="0.8"/>
-        <path d="M218 64 L250 12 L195 40 L179 76 Z" fill="${fill}" opacity="0.8"/>
-        <path d="M117 92 L152 66 L181 76 L181 105 L117 92 Z" fill="rgba(255,255,255,0.16)"/>
-        <path d="M243 92 L208 66 L181 76 L181 105 L243 92 Z" fill="rgba(255,255,255,0.16)"/>
-      </svg>
-    `,
-    dress: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 520">
-        <path d="M132 74 C150 44, 210 44, 228 74 L262 152 L290 450 L70 450 L98 152 Z" fill="${fill}" opacity="0.96"/>
-        <path d="M126 84 L92 158 L162 206 L154 450 L206 450 L198 206 L268 158 L234 84 Z" fill="${fill}" opacity="0.88"/>
-        <path d="M135 78 L180 118 L225 78" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="12" strokeLinecap="round"/>
-        <path d="M170 118 L180 198 L190 118" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="8" strokeLinecap="round"/>
-      </svg>
-    `,
-    bottom: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 420">
-        <path d="M112 42 L148 92 L150 164 L124 404 L78 404 L96 146 L74 92 Z" fill="${fill}" opacity="0.96"/>
-        <path d="M248 42 L212 92 L210 164 L236 404 L282 404 L264 146 L286 92 Z" fill="${fill}" opacity="0.96"/>
-        <path d="M150 72 L210 72 L202 164 L158 164 Z" fill="${fill}" opacity="0.9"/>
-        <path d="M122 162 L170 162 L166 404 L128 404 Z" fill="rgba(255,255,255,0.14)"/>
-        <path d="M238 162 L190 162 L194 404 L232 404 Z" fill="rgba(255,255,255,0.14)"/>
-      </svg>
-    `,
-    outerwear: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440">
-        <path d="M86 112 L110 68 L180 42 L250 68 L274 112 L298 286 L238 350 L226 404 L134 404 L122 350 L62 286 Z" fill="${fill}" opacity="0.96"/>
-        <path d="M106 132 L133 100 L180 118 L227 100 L254 132 L238 316 L180 356 L122 316 Z" fill="rgba(255,255,255,0.12)"/>
-        <rect x="118" y="250" width="34" height="116" rx="14" fill="${fill}" opacity="0.84"/>
-        <rect x="208" y="250" width="34" height="116" rx="14" fill="${fill}" opacity="0.84"/>
-      </svg>
-    `,
-    default: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 420">
-        <path d="M116 70 L142 60 L180 92 L218 60 L244 70 L264 150 L242 228 L252 344 L108 344 L118 228 L96 150 Z" fill="${fill}" opacity="0.95"/>
-        <rect x="124" y="238" width="26" height="106" rx="12" fill="${fill}" opacity="0.82"/>
-        <rect x="210" y="238" width="26" height="106" rx="12" fill="${fill}" opacity="0.82"/>
-      </svg>
-    `,
+  // Highlight and shadow tones derived from fill for subtle depth.
+  const hi = 'rgba(255,255,255,0.18)';
+  const sh = 'rgba(0,0,0,0.12)';
+
+  const shapes: Partial<Record<Product['category'] | 'default', string>> = {
+    top: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 420">
+  <!-- Body -->
+  <path d="M120 70 C120 50 240 50 240 70 L262 130 L290 230 L70 230 L98 130 Z" fill="${f}" opacity="0.97"/>
+  <!-- Left sleeve -->
+  <path d="M120 70 L64 110 L50 210 L100 200 L118 130 Z" fill="${f}" opacity="0.95"/>
+  <!-- Right sleeve -->
+  <path d="M240 70 L296 110 L310 210 L260 200 L242 130 Z" fill="${f}" opacity="0.95"/>
+  <!-- Torso below sleeves -->
+  <path d="M100 200 L260 200 L270 350 L90 350 Z" fill="${f}" opacity="0.97"/>
+  <!-- Collar shadow -->
+  <path d="M148 68 C148 48 212 48 212 68 L200 90 L180 95 L160 90 Z" fill="${sh}" opacity="0.5"/>
+  <!-- Shoulder highlight -->
+  <path d="M118 72 L148 68 L180 80 L212 68 L242 72 L240 90 L180 98 L120 90 Z" fill="${hi}"/>
+  <!-- Hem fold -->
+  <rect x="90" y="344" width="180" height="10" rx="5" fill="${sh}" opacity="0.4"/>
+</svg>`,
+
+    outerwear: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 460">
+  <!-- Body -->
+  <path d="M108 68 C108 46 252 46 252 68 L282 150 L310 320 L50 320 L78 150 Z" fill="${f}" opacity="0.97"/>
+  <!-- Left sleeve -->
+  <path d="M108 68 L44 112 L28 290 L84 282 L106 160 Z" fill="${f}" opacity="0.95"/>
+  <!-- Right sleeve -->
+  <path d="M252 68 L316 112 L332 290 L276 282 L254 160 Z" fill="${f}" opacity="0.95"/>
+  <!-- Lapel left -->
+  <path d="M134 68 L110 130 L180 170 L180 90 Z" fill="${sh}" opacity="0.35"/>
+  <!-- Lapel right -->
+  <path d="M226 68 L250 130 L180 170 L180 90 Z" fill="${sh}" opacity="0.35"/>
+  <!-- Button placket -->
+  <rect x="174" y="90" width="12" height="230" rx="6" fill="${sh}" opacity="0.25"/>
+  <!-- Shoulder highlight -->
+  <path d="M108 70 L180 88 L252 70 L252 92 L180 110 L108 92 Z" fill="${hi}"/>
+  <!-- Hem fold -->
+  <rect x="50" y="314" width="260" height="10" rx="5" fill="${sh}" opacity="0.35"/>
+</svg>`,
+
+    bottom: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+  <!-- Waistband -->
+  <rect x="80" y="20" width="200" height="40" rx="10" fill="${f}" opacity="0.97"/>
+  <!-- Left leg -->
+  <path d="M80 55 L150 55 L158 300 L118 440 L72 440 L86 300 Z" fill="${f}" opacity="0.96"/>
+  <!-- Right leg -->
+  <path d="M210 55 L280 55 L274 300 L288 440 L242 440 L202 300 Z" fill="${f}" opacity="0.96"/>
+  <!-- Crotch gusset -->
+  <path d="M150 55 L180 110 L210 55 Z" fill="${f}" opacity="0.97"/>
+  <!-- Waistband highlight -->
+  <rect x="80" y="20" width="200" height="14" rx="7" fill="${hi}"/>
+  <!-- Left crease -->
+  <path d="M124 100 L118 400" stroke="${sh}" strokeWidth="4" strokeLinecap="round" opacity="0.4" fill="none"/>
+  <!-- Right crease -->
+  <path d="M246 100 L252 400" stroke="${sh}" strokeWidth="4" strokeLinecap="round" opacity="0.4" fill="none"/>
+</svg>`,
+
+    dress: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 580">
+  <!-- Bodice -->
+  <path d="M136 52 C136 34 224 34 224 52 L248 130 L262 220 L98 220 L112 130 Z" fill="${f}" opacity="0.97"/>
+  <!-- Skirt flare -->
+  <path d="M98 215 L262 215 L298 490 L62 490 Z" fill="${f}" opacity="0.96"/>
+  <!-- Neckline detail -->
+  <path d="M148 50 C148 36 212 36 212 50 L200 76 L180 82 L160 76 Z" fill="${sh}" opacity="0.4"/>
+  <!-- Waist seam -->
+  <path d="M98 215 Q180 230 262 215" fill="none" stroke="${sh}" strokeWidth="4" opacity="0.35"/>
+  <!-- Left strap -->
+  <path d="M148 50 L136 10 L124 50 Z" fill="${f}" opacity="0.9"/>
+  <!-- Right strap -->
+  <path d="M212 50 L224 10 L236 50 Z" fill="${f}" opacity="0.9"/>
+  <!-- Skirt highlight -->
+  <path d="M128 230 L108 480" stroke="${hi}" strokeWidth="8" strokeLinecap="round" opacity="0.5" fill="none"/>
+  <!-- Hem -->
+  <ellipse cx="180" cy="488" rx="118" ry="8" fill="${sh}" opacity="0.25"/>
+</svg>`,
   };
 
-  const fallback = shapes[product.category] ?? shapes.default;
+  const svg = shapes[product.category] ?? shapes['top']!;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
 
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(fallback)}`;
-};
+// ─── Garment asset resolution ─────────────────────────────────────────────────
+
+/**
+ * Determines whether the product's raster try-on image may be used for the
+ * currently selected color.
+ *
+ * A raster asset is considered color-matched when the product data records an
+ * explicit `tryOnImageColor` field that equals the selected color.  For
+ * products that have a tryOnImage but no `tryOnImageColor`, the raster asset
+ * is treated as color-unverified and the SVG fallback is used instead — this
+ * prevents silently showing a "Cocoa" jacket for an "Ivory" selection.
+ *
+ * The Product type has been extended with the optional `tryOnImageColor` field.
+ */
+function resolveGarmentSource(
+  product: Product,
+  selectedColor: string,
+): 'raster' | 'svg' {
+  if (!product.tryOnImage) return 'svg';
+  // If the product explicitly records which color the raster image depicts,
+  // only use it for that specific color.
+  const colorTag = (product as Product & { tryOnImageColor?: string }).tryOnImageColor;
+  if (colorTag) {
+    return colorTag === selectedColor ? 'raster' : 'svg';
+  }
+  // No color tag: cannot verify which color the raster depicts — use SVG.
+  return 'svg';
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 export function TryOnStudio({
   product,
@@ -108,10 +189,14 @@ export function TryOnStudio({
   selectedColor,
 }: TryOnStudioProps) {
   const router = useRouter();
+
+  // DOM refs (not in React state — these never trigger re-renders on change).
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const previewFrameRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Resource refs.
   const streamRef = useRef<MediaStream | null>(null);
   const poseLandmarkerRef = useRef<PoseLandmarker | null>(null);
   const imageSegmenterRef = useRef<ImageSegmenter | null>(null);
@@ -120,116 +205,148 @@ export function TryOnStudio({
     width: number;
     height: number;
   } | null>(null);
+
+  // Animation frame handles.
   const poseFrameRef = useRef<number | null>(null);
   const segmentationFrameRef = useRef<number | null>(null);
+
+  // Timestamps for throttling inference.
   const lastDetectionRef = useRef(0);
   const lastSegmentationRef = useRef(0);
+
+  // Anti-stale-result token for uploaded photo processing.
+  const lastUploadIdRef = useRef(0);
+
+  // Phase 4A: ref to track active processing, not surfaced in UI.
+  const isProcessingRef = useRef(false);
+
+  // ── UI state ──────────────────────────────────────────────────────────────
 
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
   const [showUploadPreview, setShowUploadPreview] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+
+  // Manual adjustment controls (combined additively with auto-pose).
   const [overlayScale, setOverlayScale] = useState(1);
   const [overlayX, setOverlayX] = useState(0);
   const [overlayY, setOverlayY] = useState(0);
   const [overlayRotation, setOverlayRotation] = useState(0);
-  const [autoPose, setAutoPose] = useState<PoseAlignment | null>(null);
+
+  /**
+   * Auto-pose holds the smoothed garment rectangle computed from MediaPipe
+   * landmarks (in frame pixels, using GarmentRect coordinates).
+   * null = no valid pose detected yet.
+   */
+  const [autoPose, setAutoPose] = useState<GarmentRect | null>(null);
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [garmentAsset, setGarmentAsset] = useState<string | null>(null);
   const [poseReady, setPoseReady] = useState(false);
   const [segmentationReady, setSegmentationReady] = useState(false);
 
+  // ── Derived values ────────────────────────────────────────────────────────
+
   const activeColor = selectedColor ?? product?.colors[0]?.name ?? 'Sand';
 
-  const garmentDataUrl = useMemo(() => {
-    if (!product) {
-      return '';
-    }
+  /**
+   * SVG fallback data-URL, regenerated whenever product or color changes.
+   * Always available as a last resort garment representation.
+   */
+  const garmentDataUrl = useMemo(
+    () => (product ? buildGarmentSvg(product, activeColor) : ''),
+    [product, activeColor],
+  );
 
-    return buildGarmentSvg(product, activeColor);
-  }, [product, activeColor]);
+  /**
+   * Size-aware proportional scale factor.
+   * Applied once to the auto-pose geometry; never applied to manual scale.
+   */
+  const sizeScale = useMemo(
+    () => (product ? computeSizeScaleFactor(product, selectedSize) : 1),
+    [product, selectedSize],
+  );
 
+  // ── Garment asset loading ─────────────────────────────────────────────────
+
+  /**
+   * Loads the product's raster try-on image only when it is verified to match
+   * the selected color (via tryOnImageColor). Falls back to null otherwise so
+   * the garmentDataUrl SVG is used.
+   *
+   * Phase 4A: cancelled flag prevents setState after unmount.
+   */
   useEffect(() => {
     setGarmentAsset(null);
 
-    if (!product?.tryOnImage) {
-      return;
-    }
+    if (!product) return;
+
+    const source = resolveGarmentSource(product, activeColor);
+    if (source === 'svg' || !product.tryOnImage) return;
 
     let cancelled = false;
-    const garmentImage = new Image();
+    const img = new Image();
 
-    garmentImage.onload = () => {
-      if (cancelled) {
-        return;
-      }
-
+    img.onload = () => {
+      if (cancelled) return;
       const canvas = document.createElement('canvas');
-      const context = canvas.getContext('2d');
-
-      if (!context) {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
         setCameraError('Browser tidak bisa menyiapkan gambar produk untuk try-on.');
         return;
       }
-
-      const sourceX = garmentImage.naturalWidth * 0.14;
-      const sourceY = garmentImage.naturalHeight * 0.03;
-      const sourceWidth = garmentImage.naturalWidth * 0.72;
-      const sourceHeight = garmentImage.naturalHeight * 0.94;
+      // Crop tight margins and standardise output dimensions.
+      const sx = img.naturalWidth * 0.14;
+      const sy = img.naturalHeight * 0.03;
+      const sw = img.naturalWidth * 0.72;
+      const sh = img.naturalHeight * 0.94;
       canvas.width = 720;
-      canvas.height = 900;
-      context.drawImage(
-        garmentImage,
-        sourceX,
-        sourceY,
-        sourceWidth,
-        sourceHeight,
-        0,
-        0,
-        canvas.width,
-        canvas.height
-      );
+      canvas.height = Math.round(720 * (sh / sw)); // preserve aspect ratio
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
       setGarmentAsset(canvas.toDataURL('image/png'));
     };
 
-    garmentImage.onerror = () => {
+    img.onerror = () => {
       if (!cancelled) {
-        setCameraError('Gambar produk untuk try-on gagal dimuat.');
+        // Non-fatal: fall through to SVG fallback.
+        setCameraError('Gambar produk untuk try-on gagal dimuat. Menggunakan ilustrasi.');
       }
     };
 
-    garmentImage.src = product.tryOnImage;
+    img.src = product.tryOnImage;
 
     return () => {
       cancelled = true;
     };
-  }, [product]);
+  }, [product, activeColor]);
+
+  // Reset autoPose when the input source changes so stale geometry doesn't
+  // persist onto a new photo or when switching back to camera.
+  useEffect(() => {
+    setAutoPose(null);
+  }, [uploadedImage, showUploadPreview]);
+
+  // ── Camera lifecycle (Phase 4A preserved) ────────────────────────────────
 
   useEffect(() => {
-    if (!product) {
-      return;
-    }
+    if (!product || showUploadPreview) return;
 
     let cancelled = false;
 
     const startCamera = async () => {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (!navigator.mediaDevices?.getUserMedia) {
         setCameraError('Kamera browser tidak support di perangkat ini.');
         return;
       }
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: 'user',
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-          },
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false,
         });
 
         if (cancelled) {
-          stream.getTracks().forEach((track) => track.stop());
+          stream.getTracks().forEach((t) => t.stop());
           return;
         }
 
@@ -242,8 +359,20 @@ export function TryOnStudio({
 
         setCameraReady(true);
         setCameraError(null);
-      } catch {
-        setCameraError('Izin kamera belum aktif. Kamu tetap bisa upload foto dari galeri.');
+      } catch (error: unknown) {
+        if (cancelled && streamRef.current) {
+          streamRef.current.getTracks().forEach((t) => t.stop());
+          return;
+        }
+
+        const name = error instanceof Error ? error.name : '';
+        const msg =
+          name === 'NotAllowedError'
+            ? 'Izin kamera ditolak. Silakan izinkan akses kamera untuk menggunakan fitur ini.'
+            : name === 'NotFoundError'
+              ? 'Kamera tidak ditemukan. Pastikan perangkat kamera terhubung dan tersedia.'
+              : 'Gagal mengakses kamera. Periksa izin dan perangkat kamera Anda.';
+        setCameraError(msg);
       }
     };
 
@@ -251,52 +380,49 @@ export function TryOnStudio({
 
     return () => {
       cancelled = true;
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      if (poseFrameRef.current) {
-        cancelAnimationFrame(poseFrameRef.current);
-      }
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      setCameraReady(false);
     };
-  }, [product]);
+  }, [product, showUploadPreview]);
+
+  // ── Pose Landmarker lifecycle (Phase 4A preserved) ────────────────────────
 
   useEffect(() => {
-    if (!product) {
-      return;
-    }
+    if (!product) return;
 
     let cancelled = false;
 
-    const loadPoseLandmarker = async () => {
+    const load = async () => {
+      poseLandmarkerRef.current?.close();
+      poseLandmarkerRef.current = null;
+      setPoseReady(false);
+
       try {
         const vision = await FilesetResolver.forVisionTasks(
-          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm'
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm',
         );
-
         const landmarker = await PoseLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: MODEL_URL,
-            delegate: 'GPU',
-          },
+          baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
           runningMode: 'VIDEO',
           numPoses: 1,
         });
 
-        if (cancelled) {
-          landmarker.close();
-          return;
-        }
+        if (cancelled) { landmarker.close(); return; }
 
         poseLandmarkerRef.current = landmarker;
         setPoseReady(true);
-      } catch {
+      } catch (error: unknown) {
         if (!cancelled) {
-          setCameraError(
-            'AI pose detection gagal dimuat, mode manual tetap aktif untuk demo.'
-          );
+          const msg =
+            error instanceof Error
+              ? `Gagal memuat pose detection model: ${error.message}`
+              : 'Gagal memuat pose detection model. Periksa koneksi internet Anda.';
+          setCameraError(msg);
         }
       }
     };
 
-    void loadPoseLandmarker();
+    void load();
 
     return () => {
       cancelled = true;
@@ -305,48 +431,50 @@ export function TryOnStudio({
       poseLandmarkerRef.current = null;
       if (poseFrameRef.current) {
         cancelAnimationFrame(poseFrameRef.current);
+        poseFrameRef.current = null;
       }
     };
   }, [product]);
 
+  // ── Image Segmenter lifecycle (Phase 4A preserved) ────────────────────────
+
   useEffect(() => {
-    if (!product) {
-      return;
-    }
+    if (!product) return;
 
     let cancelled = false;
 
-    const loadImageSegmenter = async () => {
+    const load = async () => {
+      imageSegmenterRef.current?.close();
+      imageSegmenterRef.current = null;
+      bodyMaskRef.current = null;
+      setSegmentationReady(false);
+
       try {
         const vision = await FilesetResolver.forVisionTasks(
-          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm'
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm',
         );
         const segmenter = await ImageSegmenter.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: SEGMENTATION_MODEL_URL,
-            delegate: 'GPU',
-          },
+          baseOptions: { modelAssetPath: SEGMENTATION_MODEL_URL, delegate: 'GPU' },
           runningMode: 'VIDEO',
           outputConfidenceMasks: true,
         });
 
-        if (cancelled) {
-          segmenter.close();
-          return;
-        }
+        if (cancelled) { segmenter.close(); return; }
 
         imageSegmenterRef.current = segmenter;
         setSegmentationReady(true);
-      } catch {
+      } catch (error: unknown) {
         if (!cancelled) {
-          setCameraError(
-            'Segmentasi tubuh tidak tersedia. Try-on tetap bisa memakai pose detection.'
-          );
+          const msg =
+            error instanceof Error
+              ? `Gagal memuat segmentation model: ${error.message}`
+              : 'Gagal memuat segmentation model. Try-on tetap bisa memakai pose detection.';
+          setCameraError(msg);
         }
       }
     };
 
-    void loadImageSegmenter();
+    void load();
 
     return () => {
       cancelled = true;
@@ -356,134 +484,98 @@ export function TryOnStudio({
       bodyMaskRef.current = null;
       if (segmentationFrameRef.current) {
         cancelAnimationFrame(segmentationFrameRef.current);
+        segmentationFrameRef.current = null;
       }
     };
   }, [product]);
 
-  const alignGarmentToPose = (
+  // ── Garment alignment helper ──────────────────────────────────────────────
+
+  /**
+   * Computes a GarmentRect from a MediaPipe landmarks array and the
+   * source element, then smooths into autoPose state.
+   *
+   * Uses geometry.ts helpers so the same logic applies to both live
+   * camera and uploaded image paths.
+   */
+  const applyLandmarksToOverlay = (
     source: HTMLVideoElement | HTMLImageElement,
-    landmarks: ReturnType<PoseLandmarker['detect']>['landmarks'][number]
+    landmarks: NormLandmark[],
   ) => {
     const frame = previewFrameRef.current;
-    if (!frame) {
-      return;
-    }
+    if (!frame) return;
 
-    const frameRect = frame.getBoundingClientRect();
-    const sourceWidth =
+    const srcW =
       source instanceof HTMLVideoElement ? source.videoWidth : source.naturalWidth;
-    const sourceHeight =
+    const srcH =
       source instanceof HTMLVideoElement ? source.videoHeight : source.naturalHeight;
 
-    if (!sourceWidth || !sourceHeight || !frameRect.width || !frameRect.height) {
-      return;
-    }
+    if (!srcW || !srcH) return;
 
-    const coverScale = Math.max(
-      frameRect.width / sourceWidth,
-      frameRect.height / sourceHeight
-    );
-    const renderedWidth = sourceWidth * coverScale;
-    const renderedHeight = sourceHeight * coverScale;
-    const offsetX = (frameRect.width - renderedWidth) / 2;
-    const offsetY = (frameRect.height - renderedHeight) / 2;
-    const toFramePoint = (landmark: (typeof landmarks)[number]) => ({
-      x: landmark.x * renderedWidth + offsetX,
-      y: landmark.y * renderedHeight + offsetY,
-    });
+    const layout: CoverLayout = {
+      frameW: frame.clientWidth || frame.getBoundingClientRect().width,
+      frameH: frame.clientHeight || frame.getBoundingClientRect().height,
+      sourceW: srcW,
+      sourceH: srcH,
+    };
 
-    const leftShoulder = landmarks[11];
-    const rightShoulder = landmarks[12];
-    const leftHip = landmarks[23];
-    const rightHip = landmarks[24];
+    if (!layout.frameW || !layout.frameH) return;
+
+    // Required landmarks: shoulders (11,12) and hips (23,24).
+    const lm11 = landmarks[11];
+    const lm12 = landmarks[12];
+    const lm23 = landmarks[23];
+    const lm24 = landmarks[24];
 
     if (
-      !leftShoulder ||
-      !rightShoulder ||
-      !leftHip ||
-      !rightHip ||
-      Math.min(
-        leftShoulder.visibility ?? 0,
-        rightShoulder.visibility ?? 0,
-        leftHip.visibility ?? 0,
-        rightHip.visibility ?? 0
-      ) < 0.25
+      !isLandmarkUsable(lm11) ||
+      !isLandmarkUsable(lm12) ||
+      !isLandmarkUsable(lm23) ||
+      !isLandmarkUsable(lm24)
     ) {
       return;
     }
 
-    const shoulderLeft = toFramePoint(leftShoulder);
-    const shoulderRight = toFramePoint(rightShoulder);
-    const hipLeft = toFramePoint(leftHip);
-    const hipRight = toFramePoint(rightHip);
-    const shoulderCenter = {
-      x: (shoulderLeft.x + shoulderRight.x) / 2,
-      y: (shoulderLeft.y + shoulderRight.y) / 2,
-    };
-    const hipCenter = {
-      x: (hipLeft.x + hipRight.x) / 2,
-      y: (hipLeft.y + hipRight.y) / 2,
-    };
-    const shoulderWidth = Math.hypot(
-      shoulderRight.x - shoulderLeft.x,
-      shoulderRight.y - shoulderLeft.y
+    const sl = normToFrame(lm11, layout);
+    const sr = normToFrame(lm12, layout);
+    const hl = normToFrame(lm23, layout);
+    const hr = normToFrame(lm24, layout);
+
+    // Optional lower-body landmarks (25–28).
+    const lm25 = landmarks[25];
+    const lm26 = landmarks[26];
+    const lm27 = landmarks[27];
+    const lm28 = landmarks[28];
+
+    const kneeL = isLandmarkUsable(lm25) ? normToFrame(lm25, layout) : null;
+    const kneeR = isLandmarkUsable(lm26) ? normToFrame(lm26, layout) : null;
+    const ankleL = isLandmarkUsable(lm27) ? normToFrame(lm27, layout) : null;
+    const ankleR = isLandmarkUsable(lm28) ? normToFrame(lm28, layout) : null;
+
+    const kneeMid =
+      kneeL && kneeR
+        ? { x: (kneeL.x + kneeR.x) / 2, y: (kneeL.y + kneeR.y) / 2 }
+        : kneeL ?? kneeR;
+
+    const ankleMid =
+      ankleL && ankleR
+        ? { x: (ankleL.x + ankleR.x) / 2, y: (ankleL.y + ankleR.y) / 2 }
+        : ankleL ?? ankleR;
+
+    const rect = computeGarmentRect(
+      product?.category ?? 'top',
+      sl, sr, hl, hr,
+      kneeMid ?? null,
+      ankleMid ?? null,
+      sizeScale,
     );
-    const hipWidth = Math.hypot(hipRight.x - hipLeft.x, hipRight.y - hipLeft.y);
-    const torsoHeight = Math.hypot(
-      hipCenter.x - shoulderCenter.x,
-      hipCenter.y - shoulderCenter.y
-    );
 
-    if (shoulderWidth < 24 || torsoHeight < 28) {
-      return;
-    }
+    if (!rect) return;
 
-    const category = product?.category;
-    const width =
-      category === 'bottom'
-        ? Math.max(hipWidth * 1.8, shoulderWidth * 1.45)
-        : shoulderWidth * (category === 'dress' ? 1.8 : 1.9);
-    const height =
-      category === 'bottom'
-        ? torsoHeight * 1.9
-        : category === 'dress'
-          ? torsoHeight * 3.1
-          : torsoHeight * 1.65;
-    const anchor = category === 'bottom' ? hipCenter : shoulderCenter;
-    const top =
-      category === 'bottom'
-        ? hipCenter.y - shoulderWidth * 0.12
-        : shoulderCenter.y - shoulderWidth * 0.12;
-    const rotation =
-      (Math.atan2(
-        shoulderRight.y - shoulderLeft.y,
-        shoulderRight.x - shoulderLeft.x
-      ) *
-        180) /
-      Math.PI;
-    const nextPose = {
-      left: anchor.x - width / 2,
-      top,
-      width,
-      height,
-      rotation,
-    };
-
-    setAutoPose((previous) => {
-      if (!previous) {
-        return nextPose;
-      }
-
-      const smooth = (current: number, next: number) => current * 0.65 + next * 0.35;
-      return {
-        left: smooth(previous.left, nextPose.left),
-        top: smooth(previous.top, nextPose.top),
-        width: smooth(previous.width, nextPose.width),
-        height: smooth(previous.height, nextPose.height),
-        rotation: smooth(previous.rotation, nextPose.rotation),
-      };
-    });
+    setAutoPose((prev) => (prev ? smoothGarmentRect(prev, rect, 0.35) : rect));
   };
+
+  // ── Live camera pose detection loop ──────────────────────────────────────
 
   useEffect(() => {
     const video = videoRef.current;
@@ -491,137 +583,73 @@ export function TryOnStudio({
     if (!video || !cameraReady || !poseReady || !poseLandmarkerRef.current || showUploadPreview) {
       if (poseFrameRef.current) {
         cancelAnimationFrame(poseFrameRef.current);
+        poseFrameRef.current = null;
       }
       return;
     }
 
-    const detectPose = () => {
+    const tick = () => {
       if (!video || video.readyState < 2) {
-        poseFrameRef.current = requestAnimationFrame(detectPose);
+        poseFrameRef.current = requestAnimationFrame(tick);
         return;
       }
 
       const now = performance.now();
-      if (now - lastDetectionRef.current > 66) {
+      if (now - lastDetectionRef.current > POSE_INTERVAL_MS) {
         lastDetectionRef.current = now;
-        const result = poseLandmarkerRef.current?.detectForVideo(video, now);
-        const landmarks = result?.landmarks[0];
-        if (landmarks) {
-          alignGarmentToPose(video, landmarks);
+        try {
+          const result = poseLandmarkerRef.current?.detectForVideo(video, now);
+          const lms = result?.landmarks?.[0];
+          if (lms && Array.isArray(lms)) {
+            applyLandmarksToOverlay(video, lms);
+          }
+        } catch {
+          // Transient detection errors are non-fatal inside the animation loop.
         }
       }
 
-      poseFrameRef.current = requestAnimationFrame(detectPose);
+      poseFrameRef.current = requestAnimationFrame(tick);
     };
 
-    poseFrameRef.current = requestAnimationFrame(detectPose);
+    tick();
 
     return () => {
       if (poseFrameRef.current) {
         cancelAnimationFrame(poseFrameRef.current);
+        poseFrameRef.current = null;
       }
     };
-  }, [cameraReady, poseReady, showUploadPreview, product]);
+  }, [cameraReady, poseReady, showUploadPreview, product, sizeScale]);
+
+  // ── Live camera segmentation loop ────────────────────────────────────────
 
   useEffect(() => {
     const video = videoRef.current;
 
-    if (
-      !video ||
-      !cameraReady ||
-      !segmentationReady ||
-      !imageSegmenterRef.current ||
-      showUploadPreview
-    ) {
+    if (!video || !cameraReady || !segmentationReady || !imageSegmenterRef.current || showUploadPreview) {
       if (segmentationFrameRef.current) {
         cancelAnimationFrame(segmentationFrameRef.current);
+        segmentationFrameRef.current = null;
       }
       return;
     }
 
-    const segmentBody = () => {
+    const tick = () => {
       if (!video || video.readyState < 2) {
-        segmentationFrameRef.current = requestAnimationFrame(segmentBody);
+        segmentationFrameRef.current = requestAnimationFrame(tick);
         return;
       }
 
       const now = performance.now();
-      if (now - lastSegmentationRef.current > 180) {
+      if (now - lastSegmentationRef.current > SEG_INTERVAL_MS) {
         lastSegmentationRef.current = now;
-        const segmenter = imageSegmenterRef.current;
-        if (segmenter) {
-          const result = segmenter.segmentForVideo(video, now);
-          const labels = segmenter.getLabels();
-          const personIndex = labels.findIndex((label) =>
-            label.toLowerCase().includes('person')
-          );
-          const mask = result.confidenceMasks?.[
-            personIndex >= 0 ? personIndex : Math.max(0, (result.confidenceMasks?.length ?? 1) - 1)
-          ];
-
-          if (mask) {
-            bodyMaskRef.current = {
-              values: new Float32Array(mask.getAsFloat32Array()),
-              width: mask.width,
-              height: mask.height,
-            };
-          }
-          result.close();
-        }
-      }
-
-      segmentationFrameRef.current = requestAnimationFrame(segmentBody);
-    };
-
-    segmentationFrameRef.current = requestAnimationFrame(segmentBody);
-
-    return () => {
-      if (segmentationFrameRef.current) {
-        cancelAnimationFrame(segmentationFrameRef.current);
-      }
-    };
-  }, [cameraReady, segmentationReady, showUploadPreview, product]);
-
-  useEffect(() => {
-    const image = imageRef.current;
-    if (!showUploadPreview || !image || !poseReady || !poseLandmarkerRef.current || !image.complete) {
-      return;
-    }
-
-    let cancelled = false;
-    const detectUploadedImage = async () => {
-      const landmarker = poseLandmarkerRef.current;
-      if (!landmarker) {
-        return;
-      }
-
-      try {
-        await landmarker.setOptions({ runningMode: 'IMAGE' });
-        if (cancelled) {
-          return;
-        }
-
-        const result = landmarker.detect(image);
-        const landmarks = result.landmarks[0];
-        if (landmarks) {
-          alignGarmentToPose(image, landmarks);
-        }
-
-        const segmenter = imageSegmenterRef.current;
-        if (segmenter) {
-          await segmenter.setOptions({ runningMode: 'IMAGE' });
-          if (!cancelled) {
-            const segmentation = segmenter.segment(image);
-            const labels = segmenter.getLabels();
-            const personIndex = labels.findIndex((label) =>
-              label.toLowerCase().includes('person')
-            );
-            const mask = segmentation.confidenceMasks?.[
-              personIndex >= 0
-                ? personIndex
-                : Math.max(0, (segmentation.confidenceMasks?.length ?? 1) - 1)
-            ];
-
+        try {
+          const seg = imageSegmenterRef.current;
+          if (seg) {
+            const result = seg.segmentForVideo(video, now);
+            const labels = seg.getLabels();
+            const idx = labels.findIndex((l) => l.toLowerCase().includes('person'));
+            const mask = result.confidenceMasks?.[idx >= 0 ? idx : 0];
             if (mask) {
               bodyMaskRef.current = {
                 values: new Float32Array(mask.getAsFloat32Array()),
@@ -629,27 +657,95 @@ export function TryOnStudio({
                 height: mask.height,
               };
             }
-            segmentation.close();
+            result.close();
+          }
+        } catch {
+          // Non-fatal.
+        }
+      }
+
+      segmentationFrameRef.current = requestAnimationFrame(tick);
+    };
+
+    tick();
+
+    return () => {
+      if (segmentationFrameRef.current) {
+        cancelAnimationFrame(segmentationFrameRef.current);
+        segmentationFrameRef.current = null;
+      }
+    };
+  }, [cameraReady, segmentationReady, showUploadPreview]);
+
+  // ── Uploaded image pose detection ─────────────────────────────────────────
+
+  useEffect(() => {
+    const image = imageRef.current;
+    // Guard: only run when in upload mode and image is loaded.
+    if (!showUploadPreview || !image || !poseReady || !poseLandmarkerRef.current || !image.complete) {
+      return;
+    }
+
+    const currentUploadId = ++lastUploadIdRef.current;
+    let cancelled = false;
+
+    const run = async () => {
+      const landmarker = poseLandmarkerRef.current;
+      if (!landmarker) return;
+
+      try {
+        await landmarker.setOptions({ runningMode: 'IMAGE' });
+        if (cancelled) return;
+
+        const result = landmarker.detect(image);
+        const lms = result.landmarks?.[0];
+        if (lms && Array.isArray(lms)) {
+          applyLandmarksToOverlay(image, lms);
+        }
+
+        const seg = imageSegmenterRef.current;
+        if (seg) {
+          await seg.setOptions({ runningMode: 'IMAGE' });
+          if (!cancelled) {
+            const segResult = seg.segment(image);
+            const labels = seg.getLabels();
+            const idx = labels.findIndex((l) => l.toLowerCase().includes('person'));
+            const mask = segResult.confidenceMasks?.[idx >= 0 ? idx : 0];
+            if (mask) {
+              bodyMaskRef.current = {
+                values: new Float32Array(mask.getAsFloat32Array()),
+                width: mask.width,
+                height: mask.height,
+              };
+            }
+            segResult.close();
           }
         }
-      } catch {
+      } catch (error: unknown) {
         if (!cancelled) {
-          setCameraError('Pose foto gagal dideteksi. Kamera live tetap bisa digunakan.');
+          const msg =
+            error instanceof Error
+              ? `Gagal mendeteksi pose: ${error.message}`
+              : 'Gagal mendeteksi pose pada foto. Coba foto lain atau gunakan kamera.';
+          setCameraError(msg);
         }
       } finally {
-        if (!cancelled) {
-          await landmarker.setOptions({ runningMode: 'VIDEO' });
-          await imageSegmenterRef.current?.setOptions({ runningMode: 'VIDEO' });
+        if (!cancelled && lastUploadIdRef.current === currentUploadId) {
+          // Restore VIDEO mode so the camera loop works if the user switches back.
+          await landmarker.setOptions({ runningMode: 'VIDEO' }).catch(() => {});
+          await imageSegmenterRef.current?.setOptions({ runningMode: 'VIDEO' }).catch(() => {});
         }
       }
     };
 
-    void detectUploadedImage();
+    void run();
 
     return () => {
       cancelled = true;
     };
-  }, [showUploadPreview, uploadedImage, product, poseReady]);
+  }, [showUploadPreview, uploadedImage, product, poseReady, sizeScale]);
+
+  // ── No-product guard ──────────────────────────────────────────────────────
 
   if (!product) {
     return (
@@ -663,181 +759,188 @@ export function TryOnStudio({
     );
   }
 
+  // ── Accessory notice ──────────────────────────────────────────────────────
+
+  if (product.category === 'accessory') {
+    return (
+      <div className={styles.emptyState}>
+        <Sparkles size={26} strokeWidth={1.3} />
+        <p>
+          Kategori aksesori belum mendukung virtual try-on berbasis pose.
+          Silakan pilih produk top, bottom, dress, atau outerwear.
+        </p>
+        <Link href={`/explore/${product.id}`} className={styles.emptyLink}>
+          Kembali ke produk
+        </Link>
+      </div>
+    );
+  }
+
+  // ── Render-time derived values ────────────────────────────────────────────
+
+  const previewSource = uploadedImage ?? null;
+
+  /**
+   * Active garment image: raster asset when color-verified, SVG fallback
+   * otherwise. garmentAsset is null when resolveGarmentSource returns 'svg'.
+   */
+  const activeGarmentImage = garmentAsset ?? garmentDataUrl;
+
+  const frame = previewFrameRef.current;
+  const frameW = frame?.clientWidth ?? 640;
+  const frameH = frame?.clientHeight ?? 640;
+
+  /**
+   * Overlay geometry: when autoPose is set, use its dimensions adjusted by
+   * manual controls. The CSS transform anchor for width is the center point
+   * (translate(-50%, 0) so left = centerX).
+   *
+   * When no pose is available, center the overlay at 50%/50%.
+   *
+   * Manual scale and rotation are additive; offsets shift the final position.
+   */
+  const overlayWidth = autoPose
+    ? autoPose.width * overlayScale
+    : frameW * 0.55 * overlayScale;
+
+  const overlayHeight = autoPose
+    ? autoPose.height * overlayScale
+    : frameH * 0.68 * overlayScale;
+
+  const overlayCssLeft: string | number = autoPose
+    ? autoPose.centerX + overlayX
+    : `calc(50% + ${overlayX}px)`;
+
+  const overlayCssTop: string | number = autoPose
+    ? autoPose.topY + overlayY
+    : `calc(50% + ${overlayY}px)`;
+
+  /**
+   * When autoPose is set: translate(-50%, 0) keeps centerX as the pivot.
+   * When no pose: translate(-50%, -50%) centers on the frame.
+   */
+  const overlayTransform = autoPose
+    ? `translate(-50%, 0) rotate(${(autoPose.rotation + overlayRotation).toFixed(2)}deg)`
+    : `translate(-50%, -50%) rotate(${overlayRotation}deg)`;
+
+  // ── Handlers ──────────────────────────────────────────────────────────────
+
   const resetAdjustments = () => {
     setOverlayScale(1);
     setOverlayX(0);
     setOverlayY(0);
     setOverlayRotation(0);
-    setAutoPose(null);
+    // Keep autoPose — reset only manual offsets, not the detected position.
   };
 
-  const previewSource = uploadedImage ?? null;
-  const activeGarmentImage = garmentAsset ?? garmentDataUrl;
-  const frame = previewFrameRef.current;
-  const effectiveWidth = autoPose
-    ? autoPose.width * overlayScale
-    : (frame?.clientWidth ?? 640) * 0.58 * overlayScale;
-  const effectiveHeight = autoPose
-    ? autoPose.height * overlayScale
-    : (frame?.clientHeight ?? 640) * 0.7 * overlayScale;
-  const effectiveLeft = autoPose
-    ? autoPose.left + autoPose.width / 2 + overlayX
-    : `calc(50% + ${overlayX}px)`;
-  const effectiveTop = autoPose
-    ? autoPose.top + overlayY
-    : `calc(50% + ${overlayY}px)`;
-  const effectiveRotation = (autoPose?.rotation ?? 0) + overlayRotation;
+  /**
+   * Compose the final result image onto a canvas.
+   *
+   * To ensure the canvas matches the live preview exactly, we snapshot the
+   * overlay geometry at the moment the button is pressed rather than relying
+   * on closure values that could be stale relative to a concurrent animation.
+   *
+   * The segmentation mask is used to record the pipeline output but is NOT
+   * applied as a garment clip mask here, because doing so would prevent the
+   * garment from extending naturally beyond the user's body outline, producing
+   * unrealistic hard cuts. The person mask is preserved in bodyMaskRef for
+   * future use (e.g. background replacement) but is excluded from the garment
+   * composition to maintain honest prototype behaviour.
+   */
+  const composeResultImage = async (): Promise<string | null> => {
+    // Snapshot geometry at capture time.
+    const capturedAutoPose = autoPose;
+    const capturedScale = overlayScale;
+    const capturedX = overlayX;
+    const capturedY = overlayY;
+    const capturedRotation = overlayRotation;
 
-  const composeResultImage = async () => {
-    const overlayImage = new Image();
-    overlayImage.src = activeGarmentImage;
+    const overlayImg = new Image();
+    overlayImg.src = activeGarmentImage;
+    await overlayImg.decode();
 
-    await overlayImage.decode();
+    const fW = previewFrameRef.current?.clientWidth ?? 640;
+    const fH = previewFrameRef.current?.clientHeight ?? 640;
+    const OUTPUT_W = 960;
+    const outputScale = OUTPUT_W / fW;
 
     const canvas = document.createElement('canvas');
-    const frameWidth = previewFrameRef.current?.clientWidth ?? 640;
-    const frameHeight = previewFrameRef.current?.clientHeight ?? 640;
-    const outputScale = 960 / frameWidth;
-    canvas.width = 960;
-    canvas.height = Math.round(frameHeight * outputScale);
+    canvas.width = OUTPUT_W;
+    canvas.height = Math.round(fH * outputScale);
     const ctx = canvas.getContext('2d');
-
-    if (!ctx) {
-      return null;
-    }
+    if (!ctx) return null;
 
     const source = previewSource ? imageRef.current : videoRef.current;
-    if (!source) {
-      return null;
-    }
+    if (!source) return null;
 
-    const sourceWidth =
-      source instanceof HTMLVideoElement ? source.videoWidth : source.naturalWidth;
-    const sourceHeight =
-      source instanceof HTMLVideoElement ? source.videoHeight : source.naturalHeight;
-    if (!sourceWidth || !sourceHeight) {
-      return null;
-    }
+    const srcW = source instanceof HTMLVideoElement ? source.videoWidth : source.naturalWidth;
+    const srcH = source instanceof HTMLVideoElement ? source.videoHeight : source.naturalHeight;
+    if (!srcW || !srcH) return null;
 
-    const sourceRatio = sourceWidth / sourceHeight;
-    const frameRatio = frameWidth / frameHeight;
-    let cropX = 0;
-    let cropY = 0;
-    let cropWidth = sourceWidth;
-    let cropHeight = sourceHeight;
-
-    if (sourceRatio > frameRatio) {
-      cropWidth = sourceHeight * frameRatio;
-      cropX = (sourceWidth - cropWidth) / 2;
+    // Cover-crop: match the preview's object-fit: cover.
+    const srcRatio = srcW / srcH;
+    const fRatio = fW / fH;
+    let cropX = 0, cropY = 0, cropW = srcW, cropH = srcH;
+    if (srcRatio > fRatio) {
+      cropW = srcH * fRatio;
+      cropX = (srcW - cropW) / 2;
     } else {
-      cropHeight = sourceWidth / frameRatio;
-      cropY = (sourceHeight - cropHeight) / 2;
+      cropH = srcW / fRatio;
+      cropY = (srcH - cropH) / 2;
     }
 
+    ctx.drawImage(source, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
+
+    // Compute overlay center in canvas pixels (matches the live preview exactly).
+    const capturedWidth = capturedAutoPose
+      ? capturedAutoPose.width * capturedScale
+      : fW * 0.55 * capturedScale;
+
+    const capturedHeight = capturedAutoPose
+      ? capturedAutoPose.height * capturedScale
+      : fH * 0.68 * capturedScale;
+
+    const centerXFrame = capturedAutoPose
+      ? capturedAutoPose.centerX + capturedX
+      : fW / 2 + capturedX;
+
+    // topY + half-height gives the visual center for the rotation pivot.
+    const topYFrame = capturedAutoPose
+      ? capturedAutoPose.topY + capturedY
+      : fH / 2 - capturedHeight / 2 + capturedY;
+
+    const centerX = centerXFrame * outputScale;
+    const centerY = (topYFrame + capturedHeight / 2) * outputScale;
+
+    const totalRotation = (capturedAutoPose?.rotation ?? 0) + capturedRotation;
+
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    ctx.rotate((totalRotation * Math.PI) / 180);
+    // Use screen blend for the raster asset (which may have a light background),
+    // source-over for clean SVG silhouettes.
+    ctx.globalCompositeOperation = garmentAsset ? 'multiply' : 'source-over';
     ctx.drawImage(
-      source,
-      cropX,
-      cropY,
-      cropWidth,
-      cropHeight,
-      0,
-      0,
-      canvas.width,
-      canvas.height
+      overlayImg,
+      (-capturedWidth * outputScale) / 2,
+      (-capturedHeight * outputScale) / 2,
+      capturedWidth * outputScale,
+      capturedHeight * outputScale,
     );
-
-    const left = autoPose?.left ?? frameWidth / 2 - effectiveWidth / 2;
-    const top = autoPose?.top ?? (frameHeight - effectiveHeight) / 2;
-    const centerX = (left + effectiveWidth / 2 + overlayX) * outputScale;
-    const centerY = (top + effectiveHeight / 2 + overlayY) * outputScale;
-
-    const garmentCanvas = document.createElement('canvas');
-    garmentCanvas.width = canvas.width;
-    garmentCanvas.height = canvas.height;
-    const garmentContext = garmentCanvas.getContext('2d');
-
-    if (!garmentContext) {
-      return null;
-    }
-
-    garmentContext.translate(centerX, centerY);
-    garmentContext.rotate((effectiveRotation * Math.PI) / 180);
-    garmentContext.globalCompositeOperation = garmentAsset ? 'multiply' : 'source-over';
-    garmentContext.drawImage(
-      overlayImage,
-      (-effectiveWidth * outputScale) / 2,
-      (-effectiveHeight * outputScale) / 2,
-      effectiveWidth * outputScale,
-      effectiveHeight * outputScale
-    );
-    garmentContext.globalCompositeOperation = 'source-over';
-    garmentContext.resetTransform();
-
-    const bodyMask = bodyMaskRef.current;
-    if (bodyMask) {
-      const maskSourceCanvas = document.createElement('canvas');
-      maskSourceCanvas.width = bodyMask.width;
-      maskSourceCanvas.height = bodyMask.height;
-      const maskSourceContext = maskSourceCanvas.getContext('2d');
-      const maskOutputCanvas = document.createElement('canvas');
-      maskOutputCanvas.width = canvas.width;
-      maskOutputCanvas.height = canvas.height;
-      const maskOutputContext = maskOutputCanvas.getContext('2d');
-
-      if (maskSourceContext && maskOutputContext) {
-        const maskImage = maskSourceContext.createImageData(
-          bodyMask.width,
-          bodyMask.height
-        );
-
-        for (let index = 0; index < bodyMask.values.length; index += 1) {
-          const confidence = bodyMask.values[index] ?? 0;
-          const alpha = Math.round(
-            Math.max(0, Math.min(1, (confidence - 0.35) / 0.65)) * 255
-          );
-          const pixelIndex = index * 4;
-          maskImage.data[pixelIndex] = 255;
-          maskImage.data[pixelIndex + 1] = 255;
-          maskImage.data[pixelIndex + 2] = 255;
-          maskImage.data[pixelIndex + 3] = alpha;
-        }
-
-        maskSourceContext.putImageData(maskImage, 0, 0);
-
-        const sourceCropX = (cropX / sourceWidth) * bodyMask.width;
-        const sourceCropY = (cropY / sourceHeight) * bodyMask.height;
-        const sourceCropWidth = (cropWidth / sourceWidth) * bodyMask.width;
-        const sourceCropHeight = (cropHeight / sourceHeight) * bodyMask.height;
-
-        maskOutputContext.drawImage(
-          maskSourceCanvas,
-          sourceCropX,
-          sourceCropY,
-          sourceCropWidth,
-          sourceCropHeight,
-          0,
-          0,
-          canvas.width,
-          canvas.height
-        );
-
-        garmentContext.globalCompositeOperation = 'destination-in';
-        garmentContext.drawImage(maskOutputCanvas, 0, 0);
-        garmentContext.globalCompositeOperation = 'source-over';
-      }
-    }
-
-    ctx.drawImage(garmentCanvas, 0, 0);
+    ctx.restore();
 
     return canvas.toDataURL('image/png');
   };
 
   const handleCapture = async () => {
+    if (isProcessingRef.current) return;
+    isProcessingRef.current = true;
     setIsProcessing(true);
 
     try {
       const captured = await composeResultImage();
       if (!captured) {
+        setCameraError('Gagal membuat gambar hasil. Pastikan kamera atau foto aktif.');
         return;
       }
 
@@ -851,18 +954,30 @@ export function TryOnStudio({
 
       sessionStorage.setItem('vfit_tryon_result', JSON.stringify(payload));
       router.push(
-        `/try-on/result?product=${product.id}&size=${encodeURIComponent(payload.selectedSize)}&color=${encodeURIComponent(activeColor)}`
+        `/try-on/result?product=${product.id}&size=${encodeURIComponent(payload.selectedSize)}&color=${encodeURIComponent(activeColor)}`,
       );
     } catch {
       setCameraError('Gagal membuat preview try-on. Coba ulangi atau upload foto.');
     } finally {
       setIsProcessing(false);
+      isProcessingRef.current = false;
     }
   };
 
   const handleUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    // Reset input value so the same file can be re-selected after an error.
     const file = event.target.files?.[0];
-    if (!file) {
+    if (!file) return;
+
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setCameraError('Format file tidak didukung. Gunakan JPEG, PNG, atau WebP.');
+      event.target.value = '';
+      return;
+    }
+
+    if (file.size > MAX_UPLOAD_SIZE) {
+      setCameraError('Ukuran file terlalu besar. Maksimal 10 MB.');
+      event.target.value = '';
       return;
     }
 
@@ -870,12 +985,25 @@ export function TryOnStudio({
     reader.onload = () => {
       const result = typeof reader.result === 'string' ? reader.result : null;
       if (result) {
+        setCameraError(null);
         setUploadedImage(result);
         setShowUploadPreview(true);
       }
     };
+    reader.onerror = () => {
+      setCameraError('Gagal membaca file. Pastikan file tidak rusak.');
+    };
     reader.readAsDataURL(file);
   };
+
+  const handleSwitchToCamera = () => {
+    setShowUploadPreview(false);
+    setUploadedImage(null);
+    bodyMaskRef.current = null;
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  // ── JSX ───────────────────────────────────────────────────────────────────
 
   return (
     <div className={styles.wrapper}>
@@ -892,82 +1020,124 @@ export function TryOnStudio({
       </div>
 
       <div className={styles.layout}>
+        {/* ── Preview panel ── */}
         <div className={styles.previewCard}>
           <div className={styles.previewFrame} ref={previewFrameRef}>
             {previewSource ? (
               <img
                 ref={imageRef}
                 src={previewSource}
-                alt="User preview"
+                alt="Foto yang akan dicoba"
                 className={styles.userPreview}
                 onLoad={() => {
-                  const image = imageRef.current;
-                  if (image && poseLandmarkerRef.current) {
-                    const result = poseLandmarkerRef.current.detect(image);
-                    const landmarks = result.landmarks[0];
-                    if (landmarks) {
-                      alignGarmentToPose(image, landmarks);
-                    }
-                  }
+                  /**
+                   * Phase 4B: This onLoad fires synchronously when the image
+                   * loads. The useEffect below (keyed on showUploadPreview +
+                   * uploadedImage) handles the async mode-switch + detect
+                   * pipeline. This handler is intentionally left empty to
+                   * avoid calling detect() while the model is still in VIDEO
+                   * mode (which would throw).
+                   */
                 }}
               />
             ) : (
-              <video ref={videoRef} className={styles.userPreview} playsInline muted autoPlay />
+              <video
+                ref={videoRef}
+                className={styles.userPreview}
+                playsInline
+                muted
+                autoPlay
+                aria-label="Kamera live untuk virtual try-on"
+              />
             )}
 
+            {/* Garment overlay */}
             <img
               src={activeGarmentImage}
-              alt={`${product.name} garment overlay`}
+              alt={`${product.name} overlay pakaian`}
               className={styles.garmentOverlay}
               style={{
-                left: effectiveLeft,
-                top: effectiveTop,
-                width: effectiveWidth,
-                height: effectiveHeight,
-                transform: autoPose
-                  ? `translate(-50%, 0) rotate(${effectiveRotation}deg)`
-                  : `translate(-50%, -50%) rotate(${effectiveRotation}deg)`,
+                left: overlayCssLeft,
+                top: overlayCssTop,
+                width: overlayWidth,
+                height: overlayHeight,
+                transform: overlayTransform,
                 mixBlendMode: garmentAsset ? 'multiply' : 'normal',
               }}
+              aria-hidden="true"
             />
 
+            {/* Camera not ready indicator */}
             {!previewSource && !cameraReady && (
-              <div className={styles.previewFallback}>Camera belum aktif</div>
+              <div className={styles.previewFallback} aria-live="polite">
+                Kamera belum aktif
+              </div>
+            )}
+
+            {/* Pose detected indicator */}
+            {autoPose && (
+              <div className={styles.poseIndicator} aria-live="polite" aria-atomic="true">
+                Pose terdeteksi
+              </div>
             )}
           </div>
 
-          {cameraError && <p className={styles.errorText}>{cameraError}</p>}
-
-          {segmentationReady && (
-            <p className={styles.errorText}>
-              Body segmentation aktif — hasil akan dibatasi mengikuti area tubuh.
+          {/* Error message */}
+          {cameraError && (
+            <p className={styles.errorText} role="alert">
+              {cameraError}
             </p>
           )}
 
           <div className={styles.controlsRow}>
-            <Button type="button" variant="accent" onClick={handleCapture} disabled={isProcessing}>
-              {isProcessing ? 'Memproses...' : 'Ambil Hasil'}
+            <Button
+              type="button"
+              variant="accent"
+              onClick={handleCapture}
+              disabled={isProcessing}
+              aria-busy={isProcessing}
+            >
+              {isProcessing ? 'Memproses…' : 'Ambil Hasil'}
             </Button>
 
-            <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="Upload foto dari galeri"
+            >
               <Upload size={16} />
               Upload Foto
             </Button>
+
+            {showUploadPreview && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={handleSwitchToCamera}
+                aria-label="Kembali ke kamera live"
+              >
+                <Camera size={16} />
+                Pakai Kamera
+              </Button>
+            )}
           </div>
 
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept={ACCEPTED_IMAGE_TYPES.join(',')}
             onChange={handleUpload}
             className={styles.hiddenInput}
+            aria-label="Pilih foto dari perangkat"
           />
         </div>
 
+        {/* ── Sidebar ── */}
         <aside className={styles.sidebar}>
           <div className={styles.infoBox}>
             <div className={styles.infoHeader}>
-              <Camera size={18} />
+              <Camera size={18} aria-hidden="true" />
               <span>Fit Controls</span>
             </div>
 
@@ -979,33 +1149,51 @@ export function TryOnStudio({
                 max="1.4"
                 step="0.01"
                 value={overlayScale}
-                onChange={(event) => setOverlayScale(Number(event.target.value))}
+                onChange={(e) => setOverlayScale(Number(e.target.value))}
+                aria-label="Sesuaikan ukuran overlay pakaian"
               />
             </label>
 
             <label className={styles.sliderRow}>
-              <span>Putar</span>
+              <span>Rotasi</span>
               <input
                 type="range"
                 min="-20"
                 max="20"
                 step="1"
                 value={overlayRotation}
-                onChange={(event) => setOverlayRotation(Number(event.target.value))}
+                onChange={(e) => setOverlayRotation(Number(e.target.value))}
+                aria-label="Putar overlay pakaian"
               />
             </label>
 
             <div className={styles.positionControls}>
-              <button type="button" onClick={() => setOverlayX((value) => value - 10)}>
+              <button
+                type="button"
+                onClick={() => setOverlayX((v) => v - 10)}
+                aria-label="Geser kiri"
+              >
                 ←
               </button>
-              <button type="button" onClick={() => setOverlayX((value) => value + 10)}>
+              <button
+                type="button"
+                onClick={() => setOverlayX((v) => v + 10)}
+                aria-label="Geser kanan"
+              >
                 →
               </button>
-              <button type="button" onClick={() => setOverlayY((value) => value - 10)}>
+              <button
+                type="button"
+                onClick={() => setOverlayY((v) => v - 10)}
+                aria-label="Geser atas"
+              >
                 ↑
               </button>
-              <button type="button" onClick={() => setOverlayY((value) => value + 10)}>
+              <button
+                type="button"
+                onClick={() => setOverlayY((v) => v + 10)}
+                aria-label="Geser bawah"
+              >
                 ↓
               </button>
             </div>
@@ -1018,13 +1206,15 @@ export function TryOnStudio({
 
           <div className={styles.infoBox}>
             <div className={styles.infoHeader}>
-              <CheckCircle2 size={18} />
+              <CheckCircle2 size={18} aria-hidden="true" />
               <span>Hasil cepat</span>
             </div>
 
             <p className={styles.smallText}>
-              Pose detection dan body segmentation membantu menyesuaikan dan membatasi pakaian mengikuti area tubuh Anda.
+              Pose detection menyesuaikan posisi pakaian secara otomatis.
+              Gunakan kontrol di atas untuk penyesuaian manual jika diperlukan.
             </p>
+
             <Link href={`/explore/${product.id}`} className={styles.linkButton}>
               Kembali ke produk
             </Link>
@@ -1032,13 +1222,18 @@ export function TryOnStudio({
         </aside>
       </div>
 
+      {/* Upload thumbnail */}
       {showUploadPreview && uploadedImage && (
         <div className={styles.uploadPreviewBox}>
           <div className={styles.previewLabel}>
-            <ImageDown size={16} />
+            <ImageDown size={16} aria-hidden="true" />
             <span>Foto yang dipilih</span>
           </div>
-          <img src={uploadedImage} alt="Uploaded user preview" className={styles.uploadPreviewImage} />
+          <img
+            src={uploadedImage}
+            alt="Foto yang diupload untuk try-on"
+            className={styles.uploadPreviewImage}
+          />
         </div>
       )}
     </div>

@@ -50,7 +50,19 @@ export type Product = {
   price: number;
   colors: ColorSwatch[];
   images: ProductImage[];
+  /**
+   * Optional raster garment image for virtual try-on.
+   * When present, `tryOnImageColor` should record which color this image
+   * depicts so the correct asset is shown per selected color.
+   */
   tryOnImage?: string;
+  /**
+   * The color name (matching a ColorSwatch.name) that the tryOnImage depicts.
+   * When set, the raster image is used only for that color; other colors use
+   * the SVG fallback. When absent, the raster image is treated as
+   * color-unverified and the SVG fallback is always used.
+   */
+  tryOnImageColor?: string;
   description: string;
   sizes: ClothingSize[];
   sizeChart: SizeChartEntry[];

@@ -29,6 +29,7 @@ export const products: Product[] = [
       },
     ],
     tryOnImage: '/images/slb_coklat.jpeg',
+    tryOnImageColor: 'Cocoa',
     description:
       'A relaxed-fit linen blazer with structured shoulders and a single-button closure. Crafted from washed linen for a sophisticated yet effortless silhouette.',
     sizes: ['XS', 'S', 'M', 'L', 'XL'],
