@@ -101,6 +101,8 @@ function fixObjMaterials(obj: THREE.Object3D, hex: string) {
         return fabric;
       }
 
+      m.side = THREE.DoubleSide;
+      m.needsUpdate = true;
       const s = m as THREE.MeshStandardMaterial;
 
       // Material hitam (tidak ada texture, warna hampir 0) → fabric

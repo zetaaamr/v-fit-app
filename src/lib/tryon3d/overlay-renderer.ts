@@ -111,6 +111,16 @@ function loadStaticModel(
           if (!ref.keepOriginalMaterials) {
             fixMaterials(obj, color);
           }
+          obj.traverse((child) => {
+            if (!(child instanceof THREE.Mesh)) return;
+            const materials = Array.isArray(child.material)
+              ? child.material
+              : [child.material];
+            materials.forEach((material) => {
+              material.side = THREE.DoubleSide;
+              material.needsUpdate = true;
+            });
+          });
           normalizeModel(obj);
           onLoad(obj);
         },

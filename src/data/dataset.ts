@@ -58,8 +58,8 @@ export const datasetModels: DatasetModel[] = [
     mtlPath: '/dataset/dragon-001/model.mtl',
     format: 'obj',
     description:
-      'Outfit Chinese New Year dengan detail naga. Diekspor dari Style3D dengan tekstur lengkap (diffuse, normal, roughness, metal).',
-    fileSize: 203_951_750,
+      'Outfit Chinese New Year dengan material merah polos.',
+    fileSize: 6_857_594,
     keepOriginalMaterials: true,
   },
   {

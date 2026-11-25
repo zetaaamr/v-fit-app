@@ -3,7 +3,7 @@ import type { Product } from '@/types';
 // ─── Products — Mapped ke dataset aktual ──────────────────────────────────────
 // Dataset yang tersedia di /public/dataset/:
 //   dress-001    → Suit with Corset (OBJ, 23MB) — 3ds Max, multi-color wireframe
-//   dragon-001   → Dragon New Year Look (OBJ, 194MB) — Style3D, tekstur lengkap
+//   dragon-001   → Dragon New Year Look (OBJ, 6.9MB) — CLO, material merah polos
 //   outfit-001   → Orange Outfit Variant A (OBJ, 190MB) — CLO Virtual Fashion
 //   outfit-002   → Orange Outfit Variant B (OBJ, 190MB) — CLO Virtual Fashion
 //   accessory-001 → Retro Sunglasses (GLB, 74KB)
@@ -51,7 +51,7 @@ export const products: Product[] = [
       },
     ],
     description:
-      'Outfit Chinese New Year yang megah dengan motif naga. Model 3D dari Style3D dengan tekstur diffuse, normal map, roughness, dan metalness.',
+      'Outfit Chinese New Year dengan model 3D dan material merah polos.',
     sizes: ['S', 'M', 'L', 'XL'],
     sizeChart: [
       { size: 'S', chest: 84, waist: 68, length: 145, sleeve: 58 },

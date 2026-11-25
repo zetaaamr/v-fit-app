@@ -33,12 +33,11 @@ import { detectLandmarks, loadPoseLandmarker } from '@/lib/tryon/pose-engine';
 import type { Landmark } from '@/lib/tryon/pose-engine';
 import { extractBodyPoints, smoothLandmarks } from '@/lib/tryon/body-detection';
 import { GarmentRig } from '@/lib/tryon3d/garment-rig';
+import type { RigPose } from '@/lib/tryon3d/garment-rig';
 import { specFromProduct } from '@/lib/tryon3d/garment-spec';
 import { PoseSolver, viewLabel } from '@/lib/tryon3d/pose-solver';
 import { RigOverlay } from '@/lib/tryon3d/overlay-renderer';
-import type { DatasetModelRef } from '@/lib/tryon3d/overlay-renderer';
 import { drawSkeleton } from '@/lib/tryon3d/skeleton-overlay';
-import { getModelById } from '@/data/dataset';
 
 import { Garment3DViewer } from './Garment3DViewer';
 import styles from './CameraTryOn.module.css';
@@ -181,18 +180,8 @@ export function CameraTryOn({
     let lastVideoTime = -1;
     let smoothed: Landmark[] | null = null;
     let lastUiUpdate = 0;
+    let lastPose: RigPose | null = null;
     const solver = new PoseSolver();
-
-    // ── Build dataset model reference from product ──
-    const dsModel = getModelById(product.id);
-    const datasetRef: DatasetModelRef | undefined = dsModel
-      ? {
-          path: dsModel.path,
-          mtlPath: dsModel.mtlPath,
-          format: dsModel.format,
-          keepOriginalMaterials: dsModel.keepOriginalMaterials,
-        }
-      : undefined;
 
     const ensureOverlay = (w: number, h: number): RigOverlay | null => {
       const rig = rigRef.current;
@@ -201,12 +190,28 @@ export function CameraTryOn({
       if (cur && cur.rig === rig && cur.width === w && cur.height === h) return cur;
       cur?.dispose();
       try {
-        overlayRef.current = new RigOverlay(w, h, rig, datasetRef, colorRef.current);
+        // Live try-on uses the deformable procedural rig. It remains attached
+        // to the tracked landmarks instead of depending on a large static OBJ
+        // loader that may flash or disappear while the camera is running.
+        overlayRef.current = new RigOverlay(w, h, rig);
       } catch (err) {
         console.error('[V-FIT] WebGL unavailable', err);
         overlayRef.current = null;
       }
       return overlayRef.current;
+    };
+
+    const compositeOverlay = (
+      ctx: CanvasRenderingContext2D,
+      overlay: RigOverlay,
+      w: number,
+      h: number
+    ) => {
+      ctx.save();
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(overlay.canvas, 0, 0, w, h);
+      ctx.restore();
     };
 
     const render = () => {
@@ -244,9 +249,10 @@ export function CameraTryOn({
           }
 
           const solved = smoothed ? solver.solve(smoothed, w, h) : null;
-          if (!smoothed || !solved) solver.reset();
+          const now = performance.now();
 
           if (solved) {
+            lastPose = solved.pose;
             if (showGarmentRef.current) {
               const overlay = ensureOverlay(w, h);
               if (overlay) {
@@ -254,21 +260,28 @@ export function CameraTryOn({
                 // Also update static dataset model position
                 overlay.updateStaticPose(solved.pose);
                 overlay.render();
-                // the 3D layer is in raw camera space → mirror it like the video
-                ctx.save();
-                ctx.translate(w, 0);
-                ctx.scale(-1, 1);
-                ctx.drawImage(overlay.canvas, 0, 0, w, h);
-                ctx.restore();
+                compositeOverlay(ctx, overlay, w, h);
               }
             }
             if (showSkeletonRef.current && smoothed) {
               const body = extractBodyPoints(smoothed, w, h);
               if (body) drawSkeleton(ctx, body);
             }
+          } else if (lastPose) {
+            const overlay = overlayRef.current;
+            if (
+              showGarmentRef.current &&
+              overlay &&
+              overlay.width === w &&
+              overlay.height === h
+            ) {
+              overlay.rig.setPose(lastPose);
+              overlay.updateStaticPose(lastPose);
+              overlay.render();
+              compositeOverlay(ctx, overlay, w, h);
+            }
           }
 
-          const now = performance.now();
           if (now - lastUiUpdate > 250) {
             lastUiUpdate = now;
             setConfidence(solved ? solved.confidence : 0);
