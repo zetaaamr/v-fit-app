@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "type-check": "tsc --noEmit",
+    "test:rig": "node --no-warnings scripts/test-flex-limb.ts && node --no-warnings scripts/test-body-fit.ts && node --no-warnings scripts/test-tracking.ts && node --no-warnings --expose-gc --import ./scripts/ts-resolve.mjs scripts/test-cloth.ts && node --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-garments.ts && node --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-looks.ts && node --no-warnings --max-old-space-size=8192 --import ./scripts/ts-resolve.mjs scripts/test-viewer-models.ts && node --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-real-garment.ts && node --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-face-tryon.ts",
+    "validate:dataset": "node --max-old-space-size=8192 scripts/validate-dataset.mjs",
     "setup:ml": "node scripts/setup-ml.mjs",
     "postinstall": "node scripts/setup-ml.mjs"
   },

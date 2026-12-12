@@ -1,6 +1,5 @@
 .wrapper {
   padding-block: var(--space-24);
-  background-color: var(--color-text-primary);
   text-align: center;
 }
 
@@ -9,8 +8,14 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-8);
-  max-width: 600px;
+  max-width: 860px;
   margin: 0 auto;
+  padding: clamp(var(--space-8), 6vw, var(--space-20)) var(--space-6);
+  background: var(--glass-bg);
+  border: var(--border-width) solid var(--glass-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: var(--glass-blur);
 }
 
 .eyebrow {
@@ -27,7 +32,7 @@
   font-size: clamp(var(--text-3xl), 5vw, var(--text-5xl));
   font-weight: var(--weight-extrabold);
   letter-spacing: var(--tracking-tight);
-  color: var(--color-bg);
+  color: var(--color-text-primary);
   line-height: var(--leading-tight);
   max-width: 16ch;
 }
@@ -35,7 +40,7 @@
 .description {
   font-family: var(--font-body);
   font-size: var(--text-base);
-  color: rgba(247, 245, 240, 0.65);
+  color: var(--color-text-secondary);
   line-height: var(--leading-relaxed);
   max-width: 42ch;
 }

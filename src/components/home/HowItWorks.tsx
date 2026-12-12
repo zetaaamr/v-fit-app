@@ -1,20 +1,24 @@
 import React from 'react';
+import { Shirt, ShoppingBag, Video } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import styles from './HowItWorks.module.css';
 
 const STEPS = [
   {
     number: '01',
+    icon: Shirt,
     title: 'Pilih Pakaian',
     desc: 'Browse koleksi kami dan pilih pakaian yang ingin kamu coba.',
   },
   {
     number: '02',
+    icon: Video,
     title: 'Coba Virtual',
     desc: 'Gunakan kamera atau upload foto untuk melihat pakaian langsung di badanmu.',
   },
   {
     number: '03',
+    icon: ShoppingBag,
     title: 'Belanja Percaya Diri',
     desc: 'Dapatkan rekomendasi ukuran yang tepat dan belanja tanpa ragu.',
   },
@@ -36,7 +40,10 @@ export function HowItWorks() {
           <div className={styles.steps}>
             {STEPS.map((step) => (
               <div key={step.number} className={styles.step}>
-                <span className={styles.stepNumber} aria-hidden="true">{step.number}</span>
+                <div className={styles.stepTop} aria-hidden="true">
+                  <span className={styles.stepIcon}><step.icon size={22} strokeWidth={1.5} /></span>
+                  <span className={styles.stepNumber}>{step.number}</span>
+                </div>
                 <h3 className={styles.stepTitle}>{step.title}</h3>
                 <p className={styles.stepDesc}>{step.desc}</p>
               </div>

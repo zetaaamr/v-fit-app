@@ -57,7 +57,7 @@
 
 /* Checkmark icon inside box */
 .checkIcon {
-  color: var(--color-surface);
+  color: var(--color-bg);
   opacity: 0;
   transition: opacity var(--duration-fast) var(--ease-standard);
 }

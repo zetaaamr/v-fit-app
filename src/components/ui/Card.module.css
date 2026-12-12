@@ -1,5 +1,6 @@
 .card {
-  background-color: var(--color-surface);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-edge);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
@@ -11,7 +12,7 @@
 
 .elevated {
   border-color: transparent;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-soft);
 }
 
 .elevated:hover {

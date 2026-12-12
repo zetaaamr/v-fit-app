@@ -1,14 +1,15 @@
 import React from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
+import { getProductById } from '@/data/products';
+import type { Product } from '@/types';
 import styles from './CompleteTheLook.module.css';
 
-const OUTFIT_ITEMS = [
-  { number: '01', category: 'Top', name: 'Relaxed Cotton Overshirt' },
-  { number: '02', category: 'Bottom', name: 'Wide-Leg Linen Pants' },
-  { number: '03', category: 'Accessories', name: 'Minimal Leather Tote' },
-];
+const OUTFIT = ['jacket-001', 'trouser-001', 'accessory-001']
+  .map(getProductById)
+  .filter((product): product is Product => Boolean(product));
 
 export function CompleteTheLook() {
   return (
@@ -18,16 +19,17 @@ export function CompleteTheLook() {
 
           {/* ── Image ── */}
           <div className={styles.visual}>
-            <Image
-              src="/images/home-hero.png"
-              alt="Model wearing a curated outfit: Relaxed Cotton Overshirt with Wide-Leg Linen Pants"
-              fill
-              sizes="(max-width: 1023px) 100vw, 55vw"
-              className={styles.image}
-            />
-            <div className={styles.imageLabel} aria-hidden="true">
-              <span className={styles.imageLabelText}>Editorial Look No. 01</span>
-            </div>
+            {OUTFIT.map((product) => (
+              <Link key={product.id} href={`/explore/${product.id}`} className={styles.tile}>
+                <Image
+                  src={product.images[0].src}
+                  alt={product.images[0].alt}
+                  fill
+                  sizes="(max-width: 1099px) 50vw, 340px"
+                  className={styles.image}
+                />
+              </Link>
+            ))}
           </div>
 
           {/* ── Content ── */}
@@ -42,13 +44,13 @@ export function CompleteTheLook() {
             </div>
 
             <div className={styles.products}>
-              {OUTFIT_ITEMS.map((item) => (
-                <div key={item.number} className={styles.productItem}>
+              {OUTFIT.map((product, i) => (
+                <div key={product.id} className={styles.productItem}>
                   <div className={styles.productMeta}>
-                    <span className={styles.productCategory}>{item.category}</span>
-                    <span className={styles.productName}>{item.name}</span>
+                    <span className={styles.productCategory}>{product.category}</span>
+                    <span className={styles.productName}>{product.name}</span>
                   </div>
-                  <span className={styles.productNumber} aria-hidden="true">{item.number}</span>
+                  <span className={styles.productNumber} aria-hidden="true">0{i + 1}</span>
                 </div>
               ))}
             </div>

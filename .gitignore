@@ -25,3 +25,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 3D source assets, kept outside Git
+/DATASET/
+/obj.obj
+/public/dataset/outfit-*/model.obj
+/public/dataset/dragon-001/uniform*.png
+/*.zip
+/Womens+wide+leg+trouser.*
+# replaced by trouser-001 / jacket-001, no longer used at runtime
+/public/dataset/outfit-*/model.glb
+/public/dataset/outfit-*/live.vfg

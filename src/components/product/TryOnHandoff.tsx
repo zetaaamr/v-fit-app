@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   ImageOff,
-  Sparkles,
+  Video,
 } from 'lucide-react';
 
 import type {
@@ -12,6 +12,7 @@ import type {
   Product,
 } from '@/types';
 
+import { products } from '@/data/products';
 import { formatPrice } from '@/lib/utils';
 
 import styles from './TryOnHandoff.module.css';
@@ -29,28 +30,36 @@ export function TryOnHandoff({
 }: TryOnHandoffProps) {
   if (!product) {
     return (
-      <div className={styles.empty}>
-        <Sparkles
-          size={22}
-          strokeWidth={1.25}
-          aria-hidden="true"
-        />
-
-        <p>
-          Choose a product from the collection
-          to start your virtual try-on.
+      <div className={styles.picker}>
+        <span className={styles.eyebrow}>Virtual Try-On</span>
+        <h1 className={styles.title}>Pilih yang mau dicoba.</h1>
+        <p className={styles.description}>
+          Model 3D-nya dipasang di badan atau wajahmu lewat webcam.
         </p>
 
-        <Link
-          href="/explore"
-          className={styles.backLink}
-        >
-          <ArrowLeft
-            size={14}
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
+        <div className={styles.pickerGrid}>
+          {products.map((item) => (
+            <Link key={item.id} href={`/try-on?product=${item.id}`} className={styles.pickerCard}>
+              <Image
+                src={item.images[0].src}
+                alt={item.images[0].alt}
+                fill
+                sizes="(max-width: 639px) 50vw, 260px"
+                className={styles.imageContent}
+              />
+              <span className={styles.pickerLabel}>
+                <span>
+                  {item.name}
+                  <small>{formatPrice(item.price)}</small>
+                </span>
+                <Video size={18} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+            </Link>
+          ))}
+        </div>
 
+        <Link href="/explore" className={styles.backLink}>
+          <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
           Explore the collection
         </Link>
       </div>

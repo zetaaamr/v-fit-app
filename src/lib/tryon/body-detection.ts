@@ -64,12 +64,16 @@ export function smoothLandmarks(
   alpha = 0.55
 ): Landmark[] {
   if (!prev || prev.length !== next.length) return next;
-  return next.map((n, i) => ({
-    x: prev[i].x + (n.x - prev[i].x) * alpha,
-    y: prev[i].y + (n.y - prev[i].y) * alpha,
-    z: (prev[i].z ?? 0) + ((n.z ?? 0) - (prev[i].z ?? 0)) * alpha,
-    visibility: n.visibility,
-  }));
+  return next.map((n, i) => {
+    // Half-occluded points (body turning) jitter most → follow them more slowly.
+    const a = alpha * (0.4 + 0.6 * Math.min(1, Math.max(0, n.visibility ?? 1)));
+    return {
+      x: prev[i].x + (n.x - prev[i].x) * a,
+      y: prev[i].y + (n.y - prev[i].y) * a,
+      z: (prev[i].z ?? 0) + ((n.z ?? 0) - (prev[i].z ?? 0)) * a,
+      visibility: n.visibility,
+    };
+  });
 }
 
 /**

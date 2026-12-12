@@ -29,7 +29,7 @@
 }
 
 .success {
-  background-color: rgba(104, 116, 93, 0.12);
+  background-color: var(--color-success-subtle);
   color: var(--color-success);
   border-color: transparent;
 }

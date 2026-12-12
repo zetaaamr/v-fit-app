@@ -3,6 +3,9 @@
    All domain types are defined here. Import from '@/types' throughout the app.
    ========================================================================== */
 
+import type { GarmentKind } from '@/lib/tryon3d/garment-spec';
+import type { GarmentLook } from '@/lib/tryon3d/garment-look';
+
 // ─── Primitive Unions ────────────────────────────────────────────────────────
 
 export type ClothingSize = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL';
@@ -54,6 +57,10 @@ export type Product = {
   description: string;
   sizes: ClothingSize[];
   sizeChart: SizeChartEntry[];
+  /** 3D garment shape for try-on; omitted = derived from name + category */
+  garmentType?: GarmentKind;
+  /** visual identity in the live try-on (fabric, colour zones, trim, texture) from the dataset */
+  look?: GarmentLook;
 };
 
 // ─── User ─────────────────────────────────────────────────────────────────────

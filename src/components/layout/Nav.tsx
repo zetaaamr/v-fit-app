@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Heart, User } from 'lucide-react';
+import { Heart, User, Video } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { IconButtonLink } from '@/components/ui/IconButton';
 import { cn } from '@/lib/utils';
@@ -33,11 +33,13 @@ export function Nav() {
               href={href}
               className={cn(
                 styles.navLink,
+                href === '/try-on' && styles.tryOnLink,
                 pathname.startsWith(href) && styles.active
               )}
               role="menuitem"
               aria-current={pathname.startsWith(href) ? 'page' : undefined}
             >
+              {href === '/try-on' && <Video size={16} strokeWidth={1.75} aria-hidden="true" />}
               {label}
             </Link>
           ))}
@@ -47,7 +49,7 @@ export function Nav() {
         <div className={styles.actions}>
           <IconButtonLink
             label="Wishlist"
-            icon={<Heart size={20} />}
+            icon={<Heart size={20} strokeWidth={1.5} />}
             variant="ghost"
             size="md"
             as="a"
@@ -55,7 +57,7 @@ export function Nav() {
           />
           <IconButtonLink
             label="Profile"
-            icon={<User size={20} />}
+            icon={<User size={20} strokeWidth={1.5} />}
             variant="ghost"
             size="md"
             as="a"

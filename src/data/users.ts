@@ -13,7 +13,7 @@ export const users: User[] = [
     },
     preferredFit: 'regular',
     savedLooks: ['look-001', 'look-002'],
-    tryOnHistory: ['top-001', 'dress-001'],
+    tryOnHistory: ['jacket-001', 'dress-001'],
   },
 ];
 

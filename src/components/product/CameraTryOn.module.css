@@ -5,7 +5,8 @@
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
+  padding-block: var(--space-3) var(--space-10);
 }
 
 /* ── Header ─────────────────────────────────────────────────────────────── */
@@ -13,7 +14,7 @@
 .header {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .eyebrow {
@@ -26,39 +27,61 @@
 }
 
 .title {
-  font-size: clamp(var(--text-2xl), 5vw, var(--text-4xl));
+  font-size: clamp(var(--text-2xl), 3vw, var(--text-3xl));
 }
 
 .subtitle {
-  max-width: 56ch;
+  max-width: 84ch;
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
+}
+
+@media (min-width: 900px) {
+  .header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--space-10);
+    align-items: end;
+  }
+
+  .subtitle {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+  }
 }
 
 /* ── Main Layout ─────────────────────────────────────────────────────────── */
 
 .content {
   display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: var(--space-8);
-  align-items: start;
+  /* camera is 4:3 like the video (no cropped head or feet), as tall as the first screen allows */
+  grid-template-columns: min(62%, clamp(420px, 100dvh - 360px, 780px) * 4 / 3) minmax(0, 1fr);
+  grid-template-areas:
+    'camera model'
+    'dock   dock';
+  gap: var(--space-5);
 }
 
 @media (max-width: 899px) {
   .content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'camera' 'dock' 'model';
   }
 }
 
 /* ── Camera Feed ─────────────────────────────────────────────────────────── */
 
 .cameraContainer {
+  grid-area: camera;
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  background: var(--color-text-primary);
-  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at 50% 35%, #16244a 0%, #070d1f 75%);
+  border: var(--border-width) solid var(--glass-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-lg), 0 0 0 6px rgba(200, 214, 236, 0.05);
   overflow: hidden;
 }
 
@@ -88,17 +111,20 @@
   transform: translateX(-50%);
   max-width: calc(100% - var(--space-8));
   padding: var(--space-2) var(--space-4);
-  background: rgba(23, 23, 23, 0.72);
-  backdrop-filter: blur(8px);
+  background: var(--glass-hud);
+  border: var(--border-width) solid var(--glass-border);
+  backdrop-filter: blur(10px);
   border-radius: var(--radius-full);
   font-size: var(--text-xs);
-  color: var(--color-bg);
+  color: var(--color-text-primary);
   text-align: center;
   z-index: var(--z-raised);
 }
 
 .swatches {
   display: flex;
+  flex-wrap: wrap;
+  align-content: center;
   gap: var(--space-3);
 }
 
@@ -107,7 +133,7 @@
   height: 32px;
   border-radius: 50%;
   border: 1px solid var(--color-border-strong);
-  box-shadow: 0 0 0 2px var(--color-surface);
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), inset 0 -4px 8px rgba(3, 8, 24, 0.35);
   transition: transform var(--duration-fast) var(--ease-standard);
 }
 
@@ -130,15 +156,15 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  background: var(--color-text-primary);
-  color: var(--color-bg);
+  background: radial-gradient(ellipse at 50% 35%, #16244a 0%, #070d1f 75%);
+  color: var(--color-text-primary);
   text-align: center;
   padding: var(--space-8);
   z-index: var(--z-raised);
 }
 
 .cameraOverlay p {
-  color: var(--color-border);
+  color: var(--color-text-secondary);
   font-size: var(--text-sm);
   max-width: 36ch;
 }
@@ -157,8 +183,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  background: rgba(23, 23, 23, 0.85);
-  color: var(--color-bg);
+  background: rgba(7, 13, 31, 0.85);
+  color: var(--color-text-primary);
   z-index: calc(var(--z-raised) + 1);
   backdrop-filter: blur(4px);
 }
@@ -167,7 +193,7 @@
   width: 32px;
   height: 32px;
   border: 2px solid rgba(255, 255, 255, 0.2);
-  border-top-color: var(--color-bg);
+  border-top-color: var(--color-accent);
   border-radius: 50%;
   animation: cameraSpin 0.8s linear infinite;
 }
@@ -178,7 +204,7 @@
 
 .loadingText {
   font-size: var(--text-sm);
-  color: var(--color-border);
+  color: var(--color-text-secondary);
   letter-spacing: var(--tracking-wide);
 }
 
@@ -192,12 +218,13 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  background: rgba(23, 23, 23, 0.72);
-  backdrop-filter: blur(8px);
+  background: var(--glass-hud);
+  border: var(--border-width) solid var(--glass-border);
+  backdrop-filter: blur(10px);
   border-radius: var(--radius-full);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
-  color: var(--color-bg);
+  color: var(--color-text-primary);
   z-index: var(--z-raised);
 }
 
@@ -218,7 +245,7 @@
 }
 
 .statusDotLoading {
-  background: #E5A849;
+  background: var(--color-warning);
   animation: statusPulse 1.2s ease-in-out infinite;
 }
 
@@ -233,13 +260,14 @@
   position: absolute;
   bottom: var(--space-4);
   left: var(--space-4);
-  right: var(--space-4);
+  right: 160px; /* keeps clear of the Capture button */
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  background: rgba(23, 23, 23, 0.72);
-  backdrop-filter: blur(8px);
+  background: var(--glass-hud);
+  border: var(--border-width) solid var(--glass-border);
+  backdrop-filter: blur(10px);
   border-radius: var(--radius-full);
   z-index: var(--z-raised);
 }
@@ -271,7 +299,7 @@
 .confidenceValue {
   font-size: 10px;
   font-weight: var(--weight-semibold);
-  color: var(--color-bg);
+  color: var(--color-text-primary);
   white-space: nowrap;
   min-width: 28px;
   text-align: right;
@@ -280,34 +308,33 @@
 /* ── Sidebar ─────────────────────────────────────────────────────────────── */
 
 .sidebar {
-  display: flex;
-  flex-direction: column;
+  grid-area: dock;
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) auto minmax(340px, 1.2fr) minmax(0, 1.4fr);
   gap: var(--space-6);
+  align-items: center;
+  padding: var(--space-5) var(--space-6);
+  background: var(--glass-bg);
+  border: var(--border-width) solid var(--glass-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-soft);
+}
+
+@media (max-width: 1199px) {
+  .sidebar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .controls,
+  .tips {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ── Product Card (in sidebar) ───────────────────────────────────────────── */
 
 .productCard {
-  display: flex;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  background: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.productThumb {
-  position: relative;
-  width: 80px;
-  aspect-ratio: 4 / 5;
-  flex-shrink: 0;
-  overflow: hidden;
-  background: var(--color-surface-muted);
-  border-radius: var(--radius-sm);
-}
-
-.productThumbImg {
-  object-fit: cover;
+  min-width: 0;
 }
 
 .productInfo {
@@ -361,19 +388,22 @@
 
 .controlRow {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
 }
 
 .controlRow > * {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: max-content;
+  padding-inline: var(--space-2);
+  letter-spacing: var(--tracking-wide);
 }
 
 /* ── Tips Section ────────────────────────────────────────────────────────── */
 
 .tips {
-  padding: var(--space-4);
-  background: var(--color-accent-subtle);
-  border-radius: var(--radius-md);
+  padding-left: var(--space-6);
+  border-left: var(--border-width) solid var(--color-border);
 }
 
 .tipsTitle {
@@ -453,13 +483,18 @@
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */
 
-@media (max-width: 899px) {
-  .sidebar {
-    order: -1;
+@media (max-width: 1199px) {
+  .tips {
+    padding: var(--space-4) 0 0;
+    border-left: 0;
+    border-top: var(--border-width) solid var(--color-border);
   }
+}
 
+@media (max-width: 899px) {
   .cameraContainer {
     aspect-ratio: 3 / 4;
+    max-height: 78dvh;
   }
 }
 
@@ -469,22 +504,43 @@
   }
 
   .content {
-    gap: var(--space-5);
+    gap: var(--space-4);
+  }
+
+  .sidebar {
+    padding: var(--space-4);
+    border-radius: var(--radius-xl);
+  }
+
+  .subtitle {
+    font-size: var(--text-xs);
   }
 }
 
 
-/* ── 3D viewer inside the product card ───────────────────────────────────── */
-
-.productCard {
-  flex-direction: column;
-}
+/* ── 3D stage ────────────────────────────────────────────────────────────── */
 
 .viewerBox {
+  grid-area: model;
   position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 5;
+  min-height: 420px;
   overflow: hidden;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-muted);
+  border: var(--border-width) solid var(--glass-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-lg), 0 0 0 6px rgba(200, 214, 236, 0.05);
+}
+
+.viewerLabel {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  z-index: 12;
+  padding: var(--space-2) var(--space-3);
+  background: var(--glass-hud);
+  border: var(--border-width) solid var(--glass-border);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-primary);
+  pointer-events: none;
 }

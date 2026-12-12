@@ -3,14 +3,18 @@
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
+  position: sticky;
+  top: calc(var(--nav-height) + var(--space-3));
 }
 
 .mainImage {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  height: clamp(420px, 100dvh - var(--nav-height) - 150px, 820px);
   overflow: hidden;
-  border-radius: var(--radius-xl);
+  border: var(--border-width) solid var(--glass-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-lg);
   background-color: var(--color-surface-muted);
 }
 
@@ -77,6 +81,17 @@
 .thumbnail:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 3px;
+}
+
+@media (max-width: 1099px) {
+  .gallery {
+    position: static;
+  }
+
+  .mainImage {
+    height: auto;
+    aspect-ratio: 1;
+  }
 }
 
 @media (max-width: 767px) {

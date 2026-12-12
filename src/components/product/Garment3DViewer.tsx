@@ -11,7 +11,7 @@ import React from 'react';
 import dynamic from 'next/dynamic';
 import type { Product } from '@/types';
 import type { ClothingSize } from '@/types';
-import type { DatasetModel } from '@/data/dataset';
+import { getModelById } from '@/data/dataset';
 import type { Universal3DViewerProps } from './Universal3DViewer';
 import styles from './Garment3DViewer.module.css';
 
@@ -22,61 +22,13 @@ const Universal3DViewer = dynamic<Universal3DViewerProps>(
     ssr: false,
     loading: () => (
       <div className={styles.host}>
-        <div className={styles.placeholder}>
+        <div className={styles.loading}>
           <div className={styles.spinner} aria-label="Memuat model 3D" />
         </div>
       </div>
     ),
   }
 );
-
-/* ── Dataset mapping: product.id → DatasetModel ── */
-const MODEL_MAP: Record<string, DatasetModel> = {
-  'dress-001': {
-    id: 'dress-001',
-    name: 'Suit with Corset',
-    category: 'dress',
-    path: '/dataset/dress-001/model.obj',
-    mtlPath: '/dataset/dress-001/model.mtl',
-    format: 'obj',
-    keepOriginalMaterials: true,
-  },
-  'dragon-001': {
-    id: 'dragon-001',
-    name: 'Dragon New Year Look',
-    category: 'dress',
-    path: '/dataset/dragon-001/model.obj',
-    mtlPath: '/dataset/dragon-001/model.mtl',
-    format: 'obj',
-    keepOriginalMaterials: true,
-  },
-  'outfit-001': {
-    id: 'outfit-001',
-    name: 'Sherpa Fleece Outfit A',
-    category: 'outerwear',
-    path: '/dataset/outfit-001/model.obj',
-    mtlPath: '/dataset/outfit-001/model.mtl',
-    format: 'obj',
-    keepOriginalMaterials: true,
-  },
-  'outfit-002': {
-    id: 'outfit-002',
-    name: 'Sherpa Fleece Outfit B',
-    category: 'outerwear',
-    path: '/dataset/outfit-002/model.obj',
-    mtlPath: '/dataset/outfit-002/model.mtl',
-    format: 'obj',
-    keepOriginalMaterials: true,
-  },
-  'accessory-001': {
-    id: 'accessory-001',
-    name: 'Retro Sunglasses',
-    category: 'accessory',
-    path: '/dataset/accessory-001/model.glb',
-    format: 'glb',
-    keepOriginalMaterials: true,
-  },
-};
 
 export interface Garment3DViewerProps {
   product: Pick<Product, 'id' | 'name' | 'category'>;
@@ -85,40 +37,17 @@ export interface Garment3DViewerProps {
   interactive?: boolean;
   showViewButtons?: boolean;
   autoRotate?: boolean;
+  /** stop rendering while the live camera try-on runs (frees the GPU) */
+  paused?: boolean;
   className?: string;
 }
 
-const CATEGORY_ICON: Record<string, string> = {
-  top: '👕',
-  bottom: '👖',
-  dress: '👗',
-  outerwear: '🧥',
-};
-
-function Placeholder({ product, color }: { product: Garment3DViewerProps['product']; color: string }) {
+function UnavailableModel({ name }: { name: string }) {
   return (
-    <div className={styles.host}>
-      <div className={styles.placeholder}>
-        <div
-          className={styles.colorDot}
-          style={{ backgroundColor: color }}
-          aria-hidden="true"
-        />
-        <span className={styles.icon} aria-hidden="true">
-          {CATEGORY_ICON[product.category] ?? '👗'}
-        </span>
-        <span className={styles.label}>Model 3D segera hadir</span>
-      </div>
-    </div>
-  );
-}
-
-function LoadingFallback() {
-  return (
-    <div className={styles.host}>
-      <div className={styles.placeholder}>
-        <div className={styles.spinner} aria-label="Memuat model 3D" />
-      </div>
+    <div className={styles.host} role="alert">
+      <span className={styles.unavailable}>
+        Aset 3D {name} tidak tersedia.
+      </span>
     </div>
   );
 }
@@ -127,11 +56,12 @@ export function Garment3DViewer({
   product,
   color,
   autoRotate = true,
+  paused = false,
 }: Garment3DViewerProps) {
-  const datasetModel = MODEL_MAP[product.id];
+  const datasetModel = getModelById(product.id);
 
   if (!datasetModel) {
-    return <Placeholder product={product} color={color} />;
+    return <UnavailableModel name={product.name} />;
   }
 
   return (
@@ -140,6 +70,7 @@ export function Garment3DViewer({
         model={datasetModel}
         color={color}
         autoRotate={autoRotate}
+        paused={paused}
         style={{ position: 'absolute', inset: 0 }}
       />
     </div>

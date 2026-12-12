@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function LooksPage() {
   return (
-    <Section spacing="lg">
+    <Section spacing="sm">
       <Container size="xl">
         <LooksCollection />
       </Container>

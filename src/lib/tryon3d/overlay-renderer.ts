@@ -15,28 +15,18 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { GarmentRig, RigPose } from './garment-rig';
+import { QUALITY_PRESETS } from './cloth-sim';
+import { autofitObject } from './autofit';
+import { countOverlay } from './overlay-count';
 
 /* ── Static model helpers ─────────────────────────────────────────────── */
 
 /** Auto-center dan normalkan model ke tinggi standar. */
 function normalizeModel(obj: THREE.Object3D): { height: number; centerY: number } {
-  const box = new THREE.Box3().setFromObject(obj);
-  const size = new THREE.Vector3();
-  const center = new THREE.Vector3();
-  box.getSize(size);
-  box.getCenter(center);
-
-  // Center ke origin, kaki di Y=0
-  obj.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
-
-  // Normalkan ke tinggi 1.0 (1 unit = 1 "torso height")
+  // Normalkan ke dimensi terbesar 1.0 (1 unit = 1 "torso height"), kaki di Y=0
+  const size = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
   const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-  obj.scale.setScalar(1.0 / maxDim);
-
-  const finalBox = new THREE.Box3().setFromObject(obj);
-  const finalSize = new THREE.Vector3();
-  finalBox.getSize(finalSize);
-  return { height: finalSize.y, centerY: finalSize.y / 2 };
+  return autofitObject(obj, size.y / maxDim);
 }
 
 /** Ganti material wireframe 3ds Max dengan fabric material. */
@@ -168,6 +158,7 @@ function loadStaticModel(
 
 export class RigOverlay {
   readonly renderer: THREE.WebGLRenderer;
+  private disposed = false;
   private readonly scene = new THREE.Scene();
   private readonly camera: THREE.OrthographicCamera;
 
@@ -183,9 +174,19 @@ export class RigOverlay {
     private datasetRef?: DatasetModelRef,
     private initialColor?: string
   ) {
-    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    this.renderer = new THREE.WebGLRenderer({
+      alpha: true,
+      // Low quality drops MSAA; rigs without a quality keep the old default
+      antialias: rig.quality ? QUALITY_PRESETS[rig.quality].antialias : true,
+      // laptops with an iGPU + RTX: ask for the discrete GPU
+      powerPreference: 'high-performance',
+    });
+    countOverlay(1);
     this.renderer.setPixelRatio(1);
-    this.renderer.setSize(width, height, false);
+    // The camera below stays in video pixels; only the drawing buffer shrinks
+    // (Low/Medium), and the composite stretches it back over the video.
+    const s = rig.quality ? QUALITY_PRESETS[rig.quality].renderScale : 1;
+    this.renderer.setSize(Math.round(width * s), Math.round(height * s), false);
     this.renderer.setClearColor(0x000000, 0);
 
     this.camera = new THREE.OrthographicCamera(0, width, height, 0, 1, 6000);
@@ -273,6 +274,9 @@ export class RigOverlay {
   }
 
   dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    countOverlay(-1);
     this.scene.remove(this.rig.root);
     if (this.staticModel) {
       this.staticWrapper.remove(this.staticModel);

@@ -14,18 +14,10 @@ export function FinalCTA() {
             Try a piece virtually, find your best fit, and shop with more confidence.
           </p>
           <div className={styles.actions}>
-            {/* On dark bg: accent fills nicely */}
             <Button as="a" href="/try-on" variant="accent" size="lg">
               Try It On
             </Button>
-            {/* Secondary on dark: use ghost which shows white text */}
-            <Button
-              as="a"
-              href="/explore"
-              variant="ghost"
-              size="lg"
-              style={{ color: 'rgba(247,245,240,0.8)', borderColor: 'rgba(247,245,240,0.25)' }}
-            >
+            <Button as="a" href="/explore" variant="outline" size="lg">
               Explore Collection
             </Button>
           </div>

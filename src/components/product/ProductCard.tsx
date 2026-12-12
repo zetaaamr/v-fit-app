@@ -21,6 +21,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   bottom: 'Bawahan',
   dress: 'Dress',
   outerwear: 'Outer',
+  accessory: 'Aksesori',
 };
 
 export interface ProductCardProps {
@@ -119,7 +120,6 @@ export function ProductCard({
               borderColor: wishlisted
                 ? 'var(--color-accent)'
                 : 'var(--color-border)',
-              borderRadius: 0,
             }}
           />
         </div>

@@ -1,4 +1,4 @@
-// Copies the MediaPipe WASM runtime into /public and downloads the pose model.
+// Copies the MediaPipe WASM runtime into /public and downloads the pose + face models.
 // Idempotent and non-fatal: safe to run on every `npm install`.
 import { cp, mkdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -7,9 +7,11 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const wasmSrc = path.join(root, 'node_modules', '@mediapipe', 'tasks-vision', 'wasm');
 const wasmDest = path.join(root, 'public', 'mediapipe', 'wasm');
-const modelDest = path.join(root, 'public', 'models', 'pose_landmarker_lite.task');
-const MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const HOST = 'https://storage.googleapis.com/mediapipe-models';
+const MODELS = {
+  'pose_landmarker_lite.task': `${HOST}/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task`,
+  'face_landmarker.task': `${HOST}/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
+};
 
 const exists = (p) => stat(p).then(() => true, () => false);
 
@@ -22,17 +24,19 @@ async function main() {
     console.warn('[setup:ml] @mediapipe/tasks-vision not installed yet - skipping WASM copy');
   }
 
-  if (await exists(modelDest)) {
-    console.log('[setup:ml] Pose model already present');
-    return;
+  for (const [name, url] of Object.entries(MODELS)) {
+    const dest = path.join(root, 'public', 'models', name);
+    if (await exists(dest)) {
+      console.log(`[setup:ml] ${name} already present`);
+      continue;
+    }
+    console.log(`[setup:ml] Downloading ${name}...`);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status} while downloading ${name}`);
+    await mkdir(path.dirname(dest), { recursive: true });
+    await writeFile(dest, Buffer.from(await res.arrayBuffer()));
+    console.log(`[setup:ml] Model saved to public/models/${name}`);
   }
-
-  console.log('[setup:ml] Downloading pose_landmarker_lite.task (~6 MB)...');
-  const res = await fetch(MODEL_URL);
-  if (!res.ok) throw new Error(`HTTP ${res.status} while downloading model`);
-  await mkdir(path.dirname(modelDest), { recursive: true });
-  await writeFile(modelDest, Buffer.from(await res.arrayBuffer()));
-  console.log('[setup:ml] Model saved to public/models/pose_landmarker_lite.task');
 }
 
 main().catch((err) => {

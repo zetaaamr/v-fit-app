@@ -8,20 +8,23 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 1.2rem 1.4rem;
+  padding: clamp(1.4rem, 3vw, 2.4rem);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  background: rgba(255, 255, 255, 0.4);
+  background: var(--glass-bg);
+  box-shadow: var(--shadow-soft);
 }
 
 .avatar {
-  width: 56px;
-  height: 56px;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #1d1d1d, #5b4b3d);
-  color: white;
+  background: var(--metal);
+  color: var(--color-bg);
+  box-shadow: var(--metal-edge);
 }
 
 .eyebrow {
@@ -52,7 +55,8 @@
   padding: 1rem 1.1rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  background: rgba(255, 255, 255, 0.4);
+  background: var(--glass-bg);
+  box-shadow: var(--shadow-soft);
 }
 
 .statCard span {
@@ -63,19 +67,22 @@
 }
 
 .statCard strong {
-  font-size: 1.2rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
 }
 
 .layout {
   display: grid;
   grid-template-columns: 1.25fr 1fr;
   gap: 1.2rem;
+  align-items: start;
 }
 
 .panel {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  background: rgba(255, 255, 255, 0.42);
+  background: var(--glass-bg);
+  box-shadow: var(--shadow-soft);
   padding: 1.25rem;
 }
 
@@ -97,7 +104,7 @@
   padding: 0.85rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.35);
+  background: var(--color-surface-muted);
 }
 
 .measurements span,
@@ -119,7 +126,52 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: 0.8rem 0.9rem;
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--color-surface-muted);
+}
+
+.tryOn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  margin-left: auto;
+  padding-inline: var(--space-6);
+  border-radius: var(--radius-full);
+  background: var(--metal);
+  box-shadow: var(--metal-edge);
+  color: var(--color-bg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  transition: filter var(--duration-base) var(--ease-standard);
+}
+
+.tryOn:hover {
+  filter: brightness(1.06);
+}
+
+.thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 64px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+.thumbImage {
+  object-fit: cover;
+}
+
+@media (max-width: 639px) {
+  .hero {
+    flex-wrap: wrap;
+  }
+
+  .tryOn {
+    justify-content: center;
+    width: 100%;
+  }
 }
 
 .dot {

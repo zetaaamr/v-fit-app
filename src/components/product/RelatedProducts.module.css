@@ -70,7 +70,9 @@
   position: relative;
   aspect-ratio: 4 / 5;
   overflow: hidden;
+  border: var(--border-width) solid var(--glass-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   background-color: var(--color-surface-muted);
 }
 

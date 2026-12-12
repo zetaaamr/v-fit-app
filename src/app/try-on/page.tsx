@@ -53,8 +53,8 @@ export default async function TryOnPage({
     : undefined;
 
   return (
-    <Section spacing="lg">
-      <Container size="xl">
+    <Section spacing="none">
+      <Container size="2xl">
         <TryOnPageClient
           product={product ?? null}
           selectedSize={parseSize(params.size) ?? null}

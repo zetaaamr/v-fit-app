@@ -2,6 +2,7 @@
   position: fixed;
   inset: 0;
   background-color: var(--color-overlay);
+  backdrop-filter: blur(6px);
   z-index: var(--z-overlay);
   display: flex;
   align-items: flex-end;
@@ -19,11 +20,12 @@
 
 .dialog {
   background-color: var(--color-surface);
+  border: var(--border-width) solid var(--glass-border);
   width: 100%;
   max-width: 560px;
   max-height: 96dvh;
   overflow-y: auto;
-  box-shadow: var(--shadow-xl);
+  box-shadow: var(--glass-edge), var(--shadow-xl);
   z-index: var(--z-modal);
   /* Mobile: sheet from bottom */
   border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function WishlistPage() {
   return (
-    <Section spacing="lg">
+    <Section spacing="sm">
       <Container size="xl">
         <WishlistGrid />
       </Container>

@@ -1,6 +1,5 @@
 .wrapper {
   padding-block: var(--space-20);
-  background-color: var(--color-bg);
 }
 
 .inner {
@@ -55,11 +54,12 @@
    ========================================================================== */
 
 .preview {
-  background-color: var(--color-surface);
+  background: var(--glass-bg);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-2xl);
   padding: var(--space-8);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: var(--glass-blur);
   transform: rotate(1deg);
   transition:
     transform var(--duration-slow) var(--ease-standard),
@@ -68,7 +68,7 @@
 
 .preview:hover {
   transform: rotate(0deg);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--glass-edge), var(--shadow-lg);
 }
 
 .garmentLabel {
@@ -120,7 +120,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  background-color: rgba(104, 116, 93, 0.1);
+  background-color: var(--color-success-subtle);
   color: var(--color-success);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-full);

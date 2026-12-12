@@ -1,12 +1,10 @@
 /* ==========================================================================
    V-FIT Global Stylesheet — v1.1 (Phase 1 + Phase 2D)
    Import order: tokens → reset → base → utilities
+   Fonts are linked in app/layout.tsx: a remote @import is dropped by the production build.
    ========================================================================== */
 
 @import './tokens.css';
-
-/* ---------- Google Fonts ---------- */
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
 /* ==========================================================================
    RESET
@@ -39,6 +37,21 @@ body {
   line-height: var(--leading-normal);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Fixed navy backdrop: gives the glass something to refract. Static on purpose —
+   an animated one would force every backdrop-filter to repaint over the webcam. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60vmax 46vmax at 10% -8%, rgba(74, 108, 186, 0.42), transparent 68%),
+    radial-gradient(52vmax 44vmax at 96% 18%, rgba(146, 166, 204, 0.22), transparent 66%),
+    radial-gradient(60vmax 50vmax at 70% 108%, rgba(42, 74, 150, 0.36), transparent 68%),
+    linear-gradient(170deg, #0A1330 0%, #060B1A 48%, #070E22 100%);
 }
 
 /* Prevent accidental horizontal page scrolling caused by
@@ -183,7 +196,7 @@ ol {
 
 ::selection {
   background-color: var(--color-accent);
-  color: var(--color-surface);
+  color: var(--color-bg);
 }
 
 /* ==========================================================================
@@ -200,7 +213,7 @@ ol {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border);
+  background: var(--color-border-strong);
   border-radius: var(--radius-full);
 }
 
@@ -249,6 +262,43 @@ svg {
 @supports not (overflow: clip) {
   .page-wrapper {
     overflow-x: hidden;
+  }
+}
+
+/* Page entrance. Fill is "backwards" only: a kept transform would trap fixed and sticky children. */
+@keyframes vfit-rise {
+  from { opacity: 0; transform: translateY(18px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main > * {
+    animation: vfit-rise var(--duration-enter) var(--ease-decelerate) backwards;
+  }
+
+  /* Home sections rise as they scroll into view, where the browser supports it */
+  @supports (animation-timeline: view()) {
+    main > section ~ section {
+      animation: vfit-rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+/* No blur support (or the user asked for less transparency): solid navy instead of see-through */
+@supports not (backdrop-filter: blur(1px)) {
+  :root {
+    --glass-bg-strong: #0F1A33;
+    --glass-hud: rgba(7, 13, 31, 0.88);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-bg: #111D3A;
+    --glass-bg-strong: #0F1A33;
+    --glass-hud: #070D1F;
+    --glass-blur: none;
   }
 }
 

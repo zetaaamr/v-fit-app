@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Sparkles } from 'lucide-react';
 
@@ -50,14 +51,20 @@ export function LooksCollection() {
 
           return (
             <article key={look.id} className={styles.card}>
-              <div
-                className={styles.preview}
-                style={{
-                  background: primary
-                    ? `linear-gradient(135deg, ${primary.colors[0]?.hex ?? '#d9c7a9'}, #f6efe7)`
-                    : 'linear-gradient(135deg, #d9c7a9, #f6efe7)',
-                }}
-              >
+              <div className={styles.preview}>
+                <div className={styles.photos}>
+                  {lookProducts.map((item) => (
+                    <div key={item.id} className={styles.photo}>
+                      <Image
+                        src={item.images[0].src}
+                        alt={item.images[0].alt}
+                        fill
+                        sizes="(max-width: 760px) 50vw, 320px"
+                        className={styles.photoImage}
+                      />
+                    </div>
+                  ))}
+                </div>
                 <div className={styles.previewBadge}>
                   <Sparkles size={14} />
                   {lookProducts.length} pieces
@@ -78,7 +85,7 @@ export function LooksCollection() {
                 </div>
 
                 <div className={styles.footer}>
-                  <Button as="a" href={`/explore/${primary?.id ?? 'top-001'}`} variant="outline" size="sm">
+                  <Button as="a" href={`/explore/${primary?.id ?? 'jacket-001'}`} variant="outline" size="sm">
                     View pieces
                   </Button>
                 </div>

@@ -29,6 +29,7 @@ import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { DatasetModel } from '@/data/dataset';
+import { autofitObject } from '@/lib/tryon3d/autofit';
 
 /* ============================================================
    TYPES
@@ -37,6 +38,8 @@ export interface Universal3DViewerProps {
   model: DatasetModel;
   color?: string;
   autoRotate?: boolean;
+  /** stop rendering (keeps the last frame) while another heavy view runs */
+  paused?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -46,26 +49,7 @@ export interface Universal3DViewerProps {
    ============================================================ */
 
 /** Center + scale model ke tinggi standar 2.0 unit. Returns {centerY, height}. */
-function autofitModel(obj: THREE.Object3D, targetHeight = 2.0) {
-  const box = new THREE.Box3().setFromObject(obj);
-  const size = new THREE.Vector3();
-  const center = new THREE.Vector3();
-  box.getSize(size);
-  box.getCenter(center);
-
-  // Center X/Z, kaki di Y=0
-  obj.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
-
-  // Normalize scale
-  const maxDim = Math.max(size.x, size.y, size.z);
-  if (maxDim > 0) obj.scale.setScalar(targetHeight / maxDim);
-
-  // Recompute setelah transform
-  const finalBox = new THREE.Box3().setFromObject(obj);
-  const finalSize = new THREE.Vector3();
-  finalBox.getSize(finalSize);
-  return { height: finalSize.y, centerY: finalSize.y / 2 };
-}
+const autofitModel = (obj: THREE.Object3D, targetHeight = 2.0) => autofitObject(obj, targetHeight);
 
 /** Buat MeshStandardMaterial fabric untuk OBJ tanpa texture. */
 function makeFabricMaterial(hex = '#D4C5B0') {
@@ -73,7 +57,8 @@ function makeFabricMaterial(hex = '#D4C5B0') {
     color: new THREE.Color(hex),
     roughness: 0.75,
     metalness: 0.02,
-    side: THREE.FrontSide,
+    // Kain = permukaan tipis satu lapis; DoubleSide agar sisi dalam/belakang tetap terlihat.
+    side: THREE.DoubleSide,
   });
 }
 
@@ -83,7 +68,7 @@ function makeFabricMaterial(hex = '#D4C5B0') {
  * 2. Deteksi material hitam/transparan → ganti dengan fabric
  * 3. Material normal → tweak roughness/metalness untuk tampilan kain
  */
-function fixObjMaterials(obj: THREE.Object3D, hex: string) {
+function fixObjMaterials(obj: THREE.Object3D, hex: string, keepOriginalMaterials: boolean) {
   obj.traverse((child) => {
     if (!(child instanceof THREE.Mesh)) return;
     child.castShadow = true;
@@ -94,6 +79,12 @@ function fixObjMaterials(obj: THREE.Object3D, hex: string) {
 
     const fixed = mats.map((m) => {
       if (!m) return fabric;
+
+      if (keepOriginalMaterials) {
+        m.side = THREE.DoubleSide;
+        m.needsUpdate = true;
+        return m;
+      }
 
       // 3ds Max wireframe materials → selalu ganti dengan fabric
       // Nama format: "wire_RRRGGGBBB" (mis. wire_177028149)
@@ -118,6 +109,31 @@ function fixObjMaterials(obj: THREE.Object3D, hex: string) {
     });
 
     child.material = Array.isArray(child.material) ? fixed : fixed[0];
+  });
+}
+
+/** Lepas geometry, material, dan texture dari GPU (model OBJ dataset bisa ratusan MB). */
+function disposeObject(obj: THREE.Object3D) {
+  obj.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    child.geometry?.dispose();
+    const mats = Array.isArray(child.material) ? child.material : [child.material];
+    mats.forEach((m) => {
+      if (!m) return;
+      Object.values(m).forEach((value) => {
+        if (value instanceof THREE.Texture) value.dispose();
+      });
+      m.dispose();
+    });
+  });
+}
+
+/** Warnai material kain tile (DatasetModel.fabricTile) sesuai swatch. */
+function tintObject(obj: THREE.Object3D, hex: string) {
+  obj.traverse((c) => {
+    if (!(c instanceof THREE.Mesh)) return;
+    const mats = Array.isArray(c.material) ? c.material : [c.material];
+    for (const m of mats) if (m.userData.tintable) (m as THREE.MeshStandardMaterial).color.set(hex);
   });
 }
 
@@ -197,17 +213,134 @@ function loadGlb(
   );
 }
 
-function loadObj(
+/**
+ * One-fabric model (DatasetModel.fabricTile): a small tile cut from the atlas,
+ * repeated over the model's own UVs, tinted with the product colour.
+ * Textures are loaded first so the first frame already shows the fabric.
+ */
+function loadTiledObj(
   path: string,
-  mtlPath: string | undefined,
+  tile: NonNullable<DatasetModel['fabricTile']>,
   color: string,
   onLoad: (obj: THREE.Object3D) => void,
   onProgress?: (pct: number) => void,
   onError?: (err: unknown) => void
 ) {
+  const texLoader = new THREE.TextureLoader();
+  const loadTex = (url: string) =>
+    new Promise<THREE.Texture>((resolve, reject) => texLoader.load(url, resolve, undefined, reject));
+  Promise.all([loadTex(tile.map), tile.normal ? loadTex(tile.normal) : Promise.resolve(null)])
+    .then(([map, normal]) => {
+      for (const t of [map, normal]) {
+        if (!t) continue;
+        t.wrapS = THREE.MirroredRepeatWrapping; // hides the seams of an atlas crop
+        t.wrapT = THREE.MirroredRepeatWrapping;
+        t.repeat.set(tile.repeat, tile.repeat);
+        t.anisotropy = 4;
+      }
+      map.colorSpace = THREE.SRGBColorSpace;
+      const material = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(color),
+        map,
+        normalMap: normal,
+        roughness: tile.roughness ?? 0.8,
+        metalness: 0,
+        side: THREE.DoubleSide,
+      });
+      material.userData.tintable = true; // follows the chosen swatch
+      new OBJLoader().load(
+        path,
+        (obj) => {
+          obj.traverse((c) => {
+            if (!(c instanceof THREE.Mesh)) return;
+            c.castShadow = true;
+            c.receiveShadow = true;
+            const old = Array.isArray(c.material) ? c.material : [c.material];
+            old.forEach((m) => m.dispose());
+            c.material = material;
+          });
+          onLoad(obj);
+        },
+        (xhr) => onProgress?.((xhr.loaded / (xhr.total || 1)) * 100),
+        onError
+      );
+    })
+    .catch(onError);
+}
+
+function loadObj(
+  path: string,
+  mtlPath: string | undefined,
+  textureMaps: { roughness?: string; metalness?: string } | undefined,
+  color: string,
+  keepOriginalMaterials: boolean,
+  onLoad: (obj: THREE.Object3D) => void,
+  onProgress?: (pct: number) => void,
+  onError?: (err: unknown) => void
+) {
+  const applyTextureMaps = (obj: THREE.Group) => {
+    const mapPaths = Object.entries(textureMaps ?? {}).filter(
+      (entry): entry is [keyof typeof textureMaps, string] => Boolean(entry[1])
+    );
+    if (mapPaths.length === 0) {
+      onLoad(obj);
+      return;
+    }
+
+    const textureLoader = new THREE.TextureLoader();
+    Promise.all(
+      mapPaths.map(
+        ([kind, url]) =>
+          new Promise<[string, THREE.Texture]>((resolve, reject) => {
+            textureLoader.load(url, (texture) => resolve([kind, texture]), undefined, reject);
+          })
+      )
+    ).then((maps) => {
+      const loadedMaps = new Map(maps);
+      obj.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        const updated = materials.map((material) => {
+          if (!(material instanceof THREE.MeshPhongMaterial)) return material;
+
+          const standard = new THREE.MeshStandardMaterial({
+            name: material.name,
+            color: material.color,
+            map: material.map,
+            alphaMap: material.alphaMap,
+            bumpMap: material.bumpMap,
+            bumpScale: material.bumpScale,
+            normalMap: material.normalMap,
+            normalScale: material.normalScale,
+            displacementMap: material.displacementMap,
+            displacementScale: material.displacementScale,
+            displacementBias: material.displacementBias,
+            emissive: material.emissive,
+            emissiveMap: material.emissiveMap,
+            opacity: material.opacity,
+            transparent: material.transparent,
+            side: THREE.DoubleSide,
+          });
+          // Map PBR mengalikan nilai skalar → skalar 1 agar map yang menentukan.
+          const roughnessMap = loadedMaps.get('roughness');
+          const metalnessMap = loadedMaps.get('metalness');
+          standard.roughness = roughnessMap ? 1 : 0.72;
+          standard.metalness = metalnessMap ? 1 : 0;
+          standard.roughnessMap = roughnessMap ?? null;
+          standard.metalnessMap = metalnessMap ?? null;
+          standard.needsUpdate = true;
+          material.dispose();
+          return standard;
+        });
+        child.material = Array.isArray(child.material) ? updated : updated[0];
+      });
+      onLoad(obj);
+    }).catch(onError);
+  };
+
   const applyObj = (obj: THREE.Group) => {
-    fixObjMaterials(obj, color);
-    onLoad(obj);
+    fixObjMaterials(obj, color, keepOriginalMaterials);
+    applyTextureMaps(obj);
   };
 
   const objLoader = new OBJLoader();
@@ -219,16 +352,10 @@ function loadObj(
       (mats) => {
         mats.preload();
         objLoader.setMaterials(mats);
-        objLoader.load(path, applyObj, (xhr) => onProgress?.((xhr.loaded / (xhr.total || 1)) * 100), () => {
-          // MTL loaded but OBJ failed — retry without MTL
-          new OBJLoader().load(path, applyObj, undefined, onError);
-        });
+        objLoader.load(path, applyObj, (xhr) => onProgress?.((xhr.loaded / (xhr.total || 1)) * 100), onError);
       },
       undefined,
-      () => {
-        // MTL failed — load without material
-        new OBJLoader().load(path, applyObj, (xhr) => onProgress?.((xhr.loaded / (xhr.total || 1)) * 100), onError);
-      }
+      onError
     );
   } else {
     objLoader.load(path, applyObj, (xhr) => onProgress?.((xhr.loaded / (xhr.total || 1)) * 100), onError);
@@ -268,6 +395,7 @@ export function Universal3DViewer({
   model,
   color = '#D4C5B0',
   autoRotate = true,
+  paused = false,
   className,
   style,
 }: Universal3DViewerProps) {
@@ -281,6 +409,17 @@ export function Universal3DViewer({
   colorRef.current = color;
   const autoRotateRef = useRef(autoRotate);
   autoRotateRef.current = autoRotate;
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  /** draw one frame even while paused (model loaded / recoloured meanwhile) */
+  const needsFrameRef = useRef(true);
+  const loadedRef = useRef<THREE.Object3D | null>(null);
+
+  // Swatch change → recolour tinted fabrics (DatasetModel.fabricTile) live
+  useEffect(() => {
+    if (loadedRef.current) tintObject(loadedRef.current, color);
+    needsFrameRef.current = true;
+  }, [color]);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -343,27 +482,51 @@ export function Universal3DViewer({
     setLoading(true);
     setError(null);
 
+    // Komponen bisa unmount / ganti model sebelum file besar selesai dimuat.
+    let disposed = false;
+    needsFrameRef.current = true;
+
     const handleLoaded = (obj: THREE.Object3D, m?: THREE.AnimationMixer) => {
+      if (disposed) {
+        disposeObject(obj);
+        return;
+      }
+      loadedRef.current = obj;
+      tintObject(obj, colorRef.current); // swatch may have changed while loading
       mixer = m;
       scene.add(obj);
-      const { centerY, height } = autofitModel(obj);
-      fitCamera(camera, centerY, height);
+      const { centerY, height, width } = autofitModel(obj);
+      // wide pieces (a jacket with sleeves out) must fit the panel width too
+      fitCamera(camera, centerY, Math.max(height, width / camera.aspect));
       controls.target.set(0, centerY, 0);
       controls.update();
+      needsFrameRef.current = true;
       setLoading(false);
     };
 
     const handleError = (err: unknown) => {
+      if (disposed) return;
       console.error('[Universal3DViewer] Load error:', err);
       setError('Model tidak dapat dimuat.');
       setLoading(false);
     };
 
     const fmt = model.format;
-    if (fmt === 'glb' || fmt === 'gltf' as string) {
+    if (fmt === 'glb' || fmt === 'gltf') {
       loadGlb(model.path, handleLoaded, setProgress, handleError);
+    } else if (fmt === 'obj' && model.fabricTile) {
+      loadTiledObj(model.path, model.fabricTile, colorRef.current, handleLoaded, setProgress, handleError);
     } else if (fmt === 'obj') {
-      loadObj(model.path, model.mtlPath, colorRef.current, handleLoaded, setProgress, handleError);
+      loadObj(
+        model.path,
+        model.mtlPath,
+        model.textureMaps,
+        colorRef.current,
+        model.keepOriginalMaterials ?? false,
+        handleLoaded,
+        setProgress,
+        handleError
+      );
     } else if (fmt === 'fbx') {
       loadFbx(model.path, handleLoaded, setProgress, handleError);
     } else {
@@ -378,6 +541,10 @@ export function Universal3DViewer({
     const animate = () => {
       frameId = requestAnimationFrame(animate);
       const delta = clock.getDelta();
+      // paused (e.g. live camera try-on running): keep the last frame, free the GPU
+      // — but still draw once when a model finishes loading meanwhile
+      if (pausedRef.current && !needsFrameRef.current) return;
+      needsFrameRef.current = false;
       mixer?.update(delta);
       controls.autoRotate = autoRotateRef.current;
       controls.update();
@@ -399,16 +566,22 @@ export function Universal3DViewer({
 
     // ── Cleanup ───────────────────────────────────────────────
     return () => {
+      disposed = true;
       cancelAnimationFrame(frameId);
       resizeObserver.disconnect();
       controls.dispose();
       mixer?.stopAllAction();
+      if (loadedRef.current) disposeObject(loadedRef.current);
+      loadedRef.current = null;
+      floorGeo.dispose();
+      floorMat.dispose();
       renderer.dispose();
+      renderer.forceContextLoss(); // release the WebGL context now, not at GC
       if (mount.contains(renderer.domElement)) {
         mount.removeChild(renderer.domElement);
       }
     };
-  }, [model.id, model.path, model.mtlPath, model.format]); // Re-run hanya kalau model ganti
+  }, [model.id, model.path, model.mtlPath, model.format, model.keepOriginalMaterials, model.textureMaps, model.fabricTile]); // Re-run hanya kalau model ganti
 
   return (
     <div

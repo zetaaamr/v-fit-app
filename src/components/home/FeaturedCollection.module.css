@@ -1,7 +1,5 @@
 .wrapper {
   padding-block: var(--space-20);
-  background-color: var(--color-bg);
-  border-top: var(--border-width) solid var(--color-border);
 }
 
 .header {

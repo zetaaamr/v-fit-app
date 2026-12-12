@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { GarmentKind } from './garment-spec';
+import { autofitObject } from './autofit';
 import type { ProductCategory } from '@/types';
 
 /**
@@ -78,32 +79,9 @@ function loadRaw(url: string): Promise<GlbLoadResult> {
               }
             });
 
-            // Center X/Z, put feet at Y=0
-            const box = new THREE.Box3().setFromObject(scene);
-            const size0 = new THREE.Vector3();
-            box.getSize(size0);
-            const center = new THREE.Vector3();
-            box.getCenter(center);
-
-            scene.position.x -= center.x;
-            scene.position.z -= center.z;
-            scene.position.y -= box.min.y;
-
-            // Normalise scale: target height = 2.0 world units (human scale)
-            const targetHeight = 2.0;
-            const scale = targetHeight / Math.max(size0.y, 0.001);
-            scene.scale.setScalar(scale);
-
-            // Recompute bounding box after scale + repositioning
-            const finalBox = new THREE.Box3().setFromObject(scene);
-            const finalSize = new THREE.Vector3();
-            finalBox.getSize(finalSize);
-
-            resolve({
-              gltf,
-              height: finalSize.y,
-              centerY: finalSize.y / 2,
-            });
+            // Center X/Z, feet at Y=0, height 2.0 world units (human scale)
+            const { height, centerY } = autofitObject(scene, 2.0);
+            resolve({ gltf, height, centerY });
           },
           undefined,
           reject

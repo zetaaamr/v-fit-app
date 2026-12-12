@@ -13,7 +13,8 @@
   width: 56px;
   height: 56px;
   border-radius: var(--radius-full);
-  background-color: var(--color-surface-muted);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-edge);
   display: flex;
   align-items: center;
   justify-content: center;

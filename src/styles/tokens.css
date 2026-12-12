@@ -1,32 +1,53 @@
 /* ==========================================================================
-   V-FIT Design Tokens — v2.0 (Light / Clean / Zalora-style)
+   V-FIT Design Tokens — v3.0 (Liquid Glass / Dark Navy / Silver)
    All CSS custom properties are defined here. Import this file once via
    globals.css. Never duplicate these values inside component modules.
    ========================================================================== */
 
 :root {
-  /* ---------- Color — Brand Palette (WHITE / LIGHT — Zalora style) ---------- */
-  --color-bg:             #FFFFFF;
-  --color-text-primary:   #111111;
-  --color-text-secondary: #757575;
-  --color-surface:        #FFFFFF;
-  --color-surface-muted:  #F5F5F5;
-  --color-border:         #E8E8E8;
-  --color-border-strong:  #CCCCCC;
-  --color-accent:         #111111;
-  --color-accent-hover:   #333333;
-  --color-accent-subtle:  #F0F0F0;
-  --color-success:        #2D7A3A;
+  color-scheme: dark;
+
+  /* ---------- Color — Brand Palette (DARK NAVY + SILVER) ---------- */
+  --color-bg:             #060B1A;
+  --color-text-primary:   #EEF2F8;
+  --color-text-secondary: #A3B2CA;
+  --color-surface:        #0F1A33; /* opaque: menus, sheets, text on silver */
+  --color-surface-muted:  rgba(190, 206, 232, 0.07);
+  --color-border:         rgba(200, 214, 236, 0.15);
+  --color-border-strong:  rgba(200, 214, 236, 0.34);
+  --color-accent:         #CBD5E4;
+  --color-accent-hover:   #F4F7FB;
+  --color-accent-subtle:  rgba(203, 213, 228, 0.13);
+  --color-success:        #6FE0B4;
+  --color-success-subtle: rgba(111, 224, 180, 0.13);
+  --color-warning:        #F0C27A;
 
   /* ---------- Color — Semantic / Functional ---------- */
-  --color-error:          #CC0000;
-  --color-error-bg:       #FFF5F5;
-  --color-disabled:       #AAAAAA;
-  --color-overlay:        rgba(0, 0, 0, 0.45);
-  --color-focus-ring:     #111111;
+  --color-error:          #FF949B;
+  --color-error-bg:       rgba(255, 110, 120, 0.14);
+  --color-disabled:       #6B7A94;
+  --color-overlay:        rgba(3, 6, 16, 0.66);
+  --color-focus-ring:     #DCE6F5;
+
+  /* ---------- Liquid Glass ---------- */
+  --glass-bg:
+    linear-gradient(145deg, rgba(214, 226, 246, 0.13) 0%, rgba(150, 174, 214, 0.05) 42%, rgba(120, 146, 190, 0.09) 100%);
+  --glass-bg-strong:
+    linear-gradient(145deg, rgba(34, 48, 82, 0.74) 0%, rgba(12, 20, 42, 0.78) 100%);
+  --glass-hud:    rgba(7, 13, 31, 0.58); /* labels on top of video / photos */
+  --glass-border: rgba(214, 226, 246, 0.18);
+  --glass-blur:   blur(18px) saturate(150%);
+  --glass-edge:
+    inset 0 1px 0 rgba(240, 246, 255, 0.26),
+    inset 0 -1px 0 rgba(240, 246, 255, 0.05);
+  --shadow-soft:  var(--glass-edge), 0 16px 40px rgba(1, 4, 14, 0.42);
+
+  /* ---------- Silver metal (primary actions, selected states) ---------- */
+  --metal: linear-gradient(135deg, #F5F8FC 0%, #C4CEDD 38%, #EEF2F8 58%, #A4B1C5 100%);
+  --metal-edge: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 6px 22px rgba(170, 190, 224, 0.18);
 
   /* ---------- Typography — Family ---------- */
-  --font-display: 'Manrope', sans-serif;
+  --font-display: 'Sora', sans-serif;
   --font-body:    'Inter', sans-serif;
 
   /* ---------- Typography — Scale ---------- */
@@ -80,35 +101,35 @@
 
   /* ---------- Border ---------- */
   --radius-xs:   2px;
-  --radius-sm:   4px;
-  --radius-md:   8px;
-  --radius-lg:   12px;
-  --radius-xl:   16px;
-  --radius-2xl:  24px;
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   18px;
+  --radius-xl:   24px;
+  --radius-2xl:  32px;
   --radius-full: 9999px;
 
   --border-width: 1px;
 
   /* ---------- Shadow ---------- */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.10);
-  --shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.12);
+  --shadow-xs: 0 1px 2px rgba(1, 4, 14, 0.24);
+  --shadow-sm: 0 2px 8px rgba(1, 4, 14, 0.30);
+  --shadow-md: 0 10px 30px rgba(1, 4, 14, 0.42);
+  --shadow-lg: 0 18px 48px rgba(1, 4, 14, 0.50);
+  --shadow-xl: 0 28px 72px rgba(1, 4, 14, 0.60);
 
   /* ---------- Motion ---------- */
   --duration-fast:   120ms;
   --duration-base:   200ms;
-  --duration-slow:   340ms;
-  --duration-enter:  280ms;
+  --duration-slow:   420ms;
+  --duration-enter:  520ms;
   --ease-standard:   cubic-bezier(0.4, 0, 0.2, 1);
   --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
   --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
   --ease-spring:     cubic-bezier(0.34, 1.12, 0.64, 1);
 
   /* ---------- Layout ---------- */
-  --nav-height:         64px;
-  --mobile-nav-height:  60px;
+  --nav-height:         84px;
+  --mobile-nav-height:  88px;
   --container-sm:       640px;
   --container-md:       768px;
   --container-lg:       1024px;

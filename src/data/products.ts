@@ -4,8 +4,8 @@ import type { Product } from '@/types';
 // Dataset yang tersedia di /public/dataset/:
 //   dress-001    → Suit with Corset (OBJ, 23MB) — 3ds Max, multi-color wireframe
 //   dragon-001   → Dragon New Year Look (OBJ, 6.9MB) — CLO, material merah polos
-//   outfit-001   → Orange Outfit Variant A (OBJ, 190MB) — CLO Virtual Fashion
-//   outfit-002   → Orange Outfit Variant B (OBJ, 190MB) — CLO Virtual Fashion
+//   trouser-001  → Women's Wide Leg Trouser (GLB, 14MB) — CLO, rajut bergaris
+//   jacket-001   → Leather Biker Jacket (GLB, 1.4MB) — Blender, atlas PBR
 //   accessory-001 → Retro Sunglasses (GLB, 74KB)
 
 export const products: Product[] = [
@@ -34,6 +34,20 @@ export const products: Product[] = [
       { size: 'M', chest: 88, waist: 72, length: 143, sleeve: 0 },
       { size: 'L', chest: 92, waist: 76, length: 144, sleeve: 0 },
     ],
+    // From model.mtl colours + OBJ area/height per material (mannequin #cccccc ignored):
+    // skirt magenta 55% (dataset y .05–.80), bolero dark red .61–.86, corset coral
+    // .49–.61, bra green .69–.80, narrow mint centre panel .39–.72; glossy (Ns 32, Ks .35).
+    look: {
+      fabric: 'satin',
+      zones: [
+        { from: 0.57, color: '#8fe057' }, // bra
+        { from: 0.3, color: '#b11c95' }, // bodice
+        { from: -0.11, color: '#e05555' }, // corset waist band
+        { from: -99, color: '#b11c95' }, // skirt (everything below)
+      ],
+      panel: { color: '#56e0c5', top: 0.67, bottom: -0.49, halfWidth: 0.08 },
+      trim: '#860606', // bolero colour on the straps
+    },
   },
   {
     id: 'dragon-001',
@@ -59,61 +73,71 @@ export const products: Product[] = [
       { size: 'L', chest: 92, waist: 76, length: 149, sleeve: 62 },
       { size: 'XL', chest: 96, waist: 80, length: 151, sleeve: 64 },
     ],
+    // Real fabric from the dataset: bouclé knit cut from uniformDiffuse/uniformNormal
+    // (scripts/make-fabric-tiles.ps1), roughness = MTL Pr 0.51. The tile is luminance
+    // only, so the chosen swatch colours it.
+    look: {
+      fabric: 'boucle',
+      roughness: 0.51,
+      texture: {
+        map: '/dataset/dragon-001/tile-diffuse.jpg',
+        normal: '/dataset/dragon-001/tile-normal.png',
+        repeat: 0.15,
+      },
+    },
   },
   {
-    id: 'outfit-001',
-    name: 'Sherpa Fleece Outfit A',
-    category: 'outerwear',
-    price: 1_890_000,
-    colors: [
-      { name: 'Original', hex: '#E8DED0' },
-      { name: 'Cream', hex: '#F5F0E8' },
-    ],
+    id: 'trouser-001',
+    name: "Women's Wide Leg Trouser",
+    category: 'bottom',
+    price: 1_290_000,
+    colors: [{ name: 'Original', hex: '#54100C' }],
     images: [
       {
-        src: '/images/products/outfit-001/front.jpg',
-        alt: 'Sherpa Fleece Outfit A — tampak depan',
+        src: '/images/products/trouser-001/front.jpg',
+        alt: "Women's Wide Leg Trouser — tampak depan",
       },
     ],
     description:
-      'Outfit lengkap dengan material Sherpa Faux Sheepskin Fleece. Model 3D dari CLO Virtual Fashion.',
+      'Celana wide leg rajut bergaris dengan pinggang serut dan bordir di ujung kaki. Model 3D dari CLO Virtual Fashion.',
     sizes: ['S', 'M', 'L', 'XL'],
     sizeChart: [
-      { size: 'S', chest: 86, waist: 70, length: 68, sleeve: 60 },
-      { size: 'M', chest: 90, waist: 74, length: 70, sleeve: 62 },
-      { size: 'L', chest: 94, waist: 78, length: 72, sleeve: 64 },
-      { size: 'XL', chest: 98, waist: 82, length: 74, sleeve: 66 },
+      { size: 'S', chest: 86, waist: 68, length: 104 },
+      { size: 'M', chest: 90, waist: 72, length: 106 },
+      { size: 'L', chest: 94, waist: 76, length: 108 },
+      { size: 'XL', chest: 98, waist: 80, length: 110 },
     ],
+    // MTL: rajut bergaris (stripes027), tali serut Kd #d4c1c4
+    look: { fabric: 'rib', roughness: 0.85, trim: '#d4c1c4' },
   },
   {
-    id: 'outfit-002',
-    name: 'Sherpa Fleece Outfit B',
+    id: 'jacket-001',
+    name: 'Leather Biker Jacket',
     category: 'outerwear',
-    price: 1_890_000,
-    colors: [
-      { name: 'Original', hex: '#E8DED0' },
-      { name: 'Warm Gray', hex: '#B0A898' },
-    ],
+    price: 2_490_000,
+    colors: [{ name: 'Original', hex: '#7A2408' }],
     images: [
       {
-        src: '/images/products/outfit-002/front.jpg',
-        alt: 'Sherpa Fleece Outfit B — tampak depan',
+        src: '/images/products/jacket-001/front.jpg',
+        alt: 'Leather Biker Jacket — tampak depan',
       },
     ],
     description:
-      'Outfit lengkap varian B dengan material Sherpa Faux Sheepskin Fleece. Model 3D dari CLO Virtual Fashion.',
+      'Jaket biker kulit full grain dengan panel quilting di bahu, siku, dan punggung.',
     sizes: ['S', 'M', 'L', 'XL'],
     sizeChart: [
-      { size: 'S', chest: 86, waist: 70, length: 68, sleeve: 60 },
-      { size: 'M', chest: 90, waist: 74, length: 70, sleeve: 62 },
-      { size: 'L', chest: 94, waist: 78, length: 72, sleeve: 64 },
-      { size: 'XL', chest: 98, waist: 82, length: 74, sleeve: 66 },
+      { size: 'S', chest: 92, waist: 80, length: 64, sleeve: 62 },
+      { size: 'M', chest: 98, waist: 86, length: 66, sleeve: 63 },
+      { size: 'L', chest: 104, waist: 92, length: 68, sleeve: 64 },
+      { size: 'XL', chest: 110, waist: 98, length: 70, sleeve: 65 },
     ],
+    // bentuk procedural hanya tampil sampai model asli termuat
+    look: { fabric: 'nylon', roughness: 0.55, trim: '#d8d6d2', hardware: '#b8b8b8' },
   },
   {
     id: 'accessory-001',
     name: 'Retro Sunglasses',
-    category: 'outerwear',
+    category: 'accessory',
     price: 299_000,
     colors: [
       { name: 'Gold', hex: '#C9A96E' },

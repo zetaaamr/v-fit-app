@@ -3,17 +3,13 @@
    ========================================================================== */
 
 .header {
-  padding-block: var(--space-16) var(--space-12);
-  background-color: var(--color-bg);
-  border-bottom: var(--border-width) solid var(--color-border);
+  padding-block: var(--space-8) var(--space-6);
 }
 
 .content {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-5);
-  max-width: 760px;
+  display: grid;
+  gap: var(--space-3) var(--space-10);
+  align-items: end;
 }
 
 .eyebrow {
@@ -27,17 +23,19 @@
 
 .title {
   font-family: var(--font-display);
-  font-size: clamp(3rem, 7vw, 6rem);
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
   font-weight: var(--weight-extrabold);
   line-height: 0.98;
   letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);
-  max-width: 9ch;
 }
 
 .title span {
-  display: block;
-  color: var(--color-text-secondary);
+  display: inline;
+  background: var(--metal);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .description {
@@ -48,14 +46,28 @@
   color: var(--color-text-secondary);
 }
 
+@media (min-width: 900px) {
+  .content {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .eyebrow {
+    grid-column: 1 / -1;
+  }
+
+  .description {
+    justify-self: end;
+    padding-bottom: var(--space-2);
+  }
+}
+
 @media (max-width: 767px) {
   .header {
-    padding-block: var(--space-12) var(--space-10);
+    padding-block: var(--space-6);
   }
 
   .title {
-    font-size: clamp(2.5rem, 13vw, 4rem);
-    max-width: 10ch;
+    font-size: clamp(2.25rem, 11vw, 3.5rem);
   }
 
   .description {

@@ -1,17 +1,17 @@
 .mobileNav {
   display: flex;
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  left: var(--space-3);
+  right: var(--space-3);
   z-index: var(--z-sticky);
-  height: var(--mobile-nav-height);
-  background-color: rgba(247, 245, 240, 0.95);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-top: var(--border-width) solid var(--color-border);
-  /* Safe area for devices with home indicator */
-  padding-bottom: env(safe-area-inset-bottom, 0);
+  height: 64px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  border: var(--border-width) solid var(--glass-border);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
 }
 
 @media (min-width: 768px) {
@@ -70,6 +70,20 @@
   transform: translateY(-1px);
 }
 
+/* Try On: silver button */
+.tryOnItem .itemIcon {
+  width: 44px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  background: var(--metal);
+  box-shadow: var(--metal-edge);
+  color: var(--color-bg);
+}
+
+.tryOnItem .activeIndicator {
+  display: none;
+}
+
 /* Active dot indicator */
 .activeIndicator {
   position: absolute;
@@ -97,6 +111,3 @@
   color: var(--color-accent);
 }
 
-.tryOnItem .activeIndicator {
-  background-color: var(--color-accent);
-}

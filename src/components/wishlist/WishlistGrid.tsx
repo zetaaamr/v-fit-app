@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Heart, Trash2 } from 'lucide-react';
 
@@ -13,7 +14,7 @@ import styles from './WishlistGrid.module.css';
 
 export function WishlistGrid() {
   const demoUser = getDemoUser();
-  const savedIds = demoUser.savedLooks.length > 0 ? ['top-001', 'dress-001', 'bottom-001'] : [];
+  const savedIds = demoUser.savedLooks.length > 0 ? ['jacket-001', 'dress-001', 'trouser-001'] : [];
   const [wishlist, setWishlist] = useState<string[]>(savedIds);
 
   const items = useMemo(
@@ -51,12 +52,14 @@ export function WishlistGrid() {
         <div className={styles.grid}>
           {items.map((product) => (
             <article key={product.id} className={styles.card}>
-              <div
-                className={styles.image}
-                style={{
-                  background: `linear-gradient(135deg, ${product.colors[0]?.hex ?? '#d9c7a9'}, #f6efe7)`,
-                }}
-              >
+              <div className={styles.image}>
+                <Image
+                  src={product.images[0].src}
+                  alt={product.images[0].alt}
+                  fill
+                  sizes="(max-width: 860px) 100vw, 400px"
+                  className={styles.photo}
+                />
                 <span className={styles.category}>{product.category}</span>
               </div>
 

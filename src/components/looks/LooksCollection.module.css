@@ -34,7 +34,7 @@
   color: var(--color-text-primary);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.35);
+  background: var(--glass-bg);
   padding: 0.7rem 1rem;
   font-size: 0.85rem;
   font-weight: var(--weight-semibold);
@@ -52,8 +52,9 @@
   gap: 0.35rem;
   padding: 1rem 1.1rem;
   border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.4);
-  border: 1px solid var(--color-border);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-soft);
 }
 
 .statCard strong {
@@ -76,26 +77,62 @@
 .card {
   overflow: hidden;
   border-radius: var(--radius-xl);
-  background: rgba(255, 255, 255, 0.42);
+  background: var(--glass-bg);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-soft);
+  transition:
+    transform var(--duration-slow) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard);
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  border-color: var(--color-border-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover { transform: none; }
 }
 
 .preview {
   position: relative;
-  min-height: 240px;
+  min-height: 400px;
   padding: 1rem;
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
 }
 
+.photos {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.photo {
+  position: relative;
+  flex: 1;
+}
+
+.photoImage {
+  object-fit: cover;
+}
+
+.photos::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 55%, rgba(6, 11, 26, 0.85) 100%);
+}
+
 .previewBadge {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: var(--glass-hud);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);
   padding: 0.5rem 0.7rem;
   font-size: 0.72rem;
@@ -138,7 +175,7 @@
   align-items: center;
   padding: 0.4rem 0.65rem;
   border-radius: var(--radius-full);
-  background: rgba(22, 22, 22, 0.04);
+  background: var(--color-surface-muted);
   border: 1px solid var(--color-border);
   font-size: 0.72rem;
   text-transform: capitalize;

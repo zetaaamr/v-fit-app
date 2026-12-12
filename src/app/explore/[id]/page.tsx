@@ -48,7 +48,7 @@ export default async function ProductPage({
   }
 
   return (
-    <Section spacing="xl">
+    <Section spacing="sm">
       <Container size="xl">
         <ProductDetail product={product} />
       </Container>

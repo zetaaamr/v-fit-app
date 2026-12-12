@@ -1,6 +1,8 @@
 'use client';
 
-import { Activity, Heart, Ruler, UserRound } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Activity, Heart, Ruler, UserRound, Video } from 'lucide-react';
 
 import { getDemoUser } from '@/data/users';
 import { products } from '@/data/products';
@@ -29,6 +31,11 @@ export function ProfileDashboard() {
           <span className={styles.eyebrow}>PROFILE</span>
           <h1 className={styles.title}>{user.name}</h1>
         </div>
+
+        <Link href="/try-on" className={styles.tryOn}>
+          <Video size={18} strokeWidth={1.75} aria-hidden="true" />
+          Mulai try-on
+        </Link>
       </div>
 
       <div className={styles.statsGrid}>
@@ -76,7 +83,13 @@ export function ProfileDashboard() {
 
               return (
                 <div key={id} className={styles.historyItem}>
-                  <span className={styles.dot} />
+                  {product ? (
+                    <span className={styles.thumb}>
+                      <Image src={product.images[0].src} alt="" fill sizes="64px" className={styles.thumbImage} />
+                    </span>
+                  ) : (
+                    <span className={styles.dot} />
+                  )}
                   <div>
                     <strong>{product?.name ?? 'Recent item'}</strong>
                     <p>{product?.category ?? 'Fashion'} · {product?.colors[0]?.name ?? 'Neutral'}</p>
