@@ -1,15 +1,3 @@
-newmtl FABRIC_1_FRONT_2418
-Ka 0.257132 0.257132 0.257132
-Kd 1 1 1
-Ks 0.0735 0.0735 0.0735
-Ns 27.717
-illum 2
-d 0.77
-Pr 0.51
-Pm 0
-map_Ka uniformDiffuse.png
-map_Kd uniformDiffuse.png
-norm uniformNormal.png
-map_Pr uniformRoughness.png
-map_Pm uniformMetal.png
-map_d uniformTransparent.png
+version https://git-lfs.github.com/spec/v1
+oid sha256:0509db5b98130d8de1c9bcb7f8475cc652ddfc85f623877e6ad4d43ebab8f6b8
+size 284
