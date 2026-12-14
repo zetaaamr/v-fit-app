@@ -544,3 +544,35 @@
   color: var(--color-text-primary);
   pointer-events: none;
 }
+
+/* ── In-app mode (?app=1, V-FIT Flutter WebView) ─────────────────────────
+   The app draws its own header, colour/size picker, shutter, start button,
+   status and errors around the WebView, so only the live camera + 3D garment stays. */
+:global(html[data-app]) .header,
+:global(html[data-app]) .viewerBox,
+:global(html[data-app]) .sidebar,
+:global(html[data-app]) .captureBtn,
+:global(html[data-app]) .cameraOverlay,
+:global(html[data-app]) .statusBadge,
+:global(html[data-app]) .confidenceBar {
+  display: none;
+}
+
+:global(html[data-app]) .cameraContainer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100vw;
+  height: 100dvh;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #060b1a; /* app navy behind the letterbox */
+}
+
+/* Whole camera frame, letterboxed: never crop the sides. Scaling the canvas
+   uniformly keeps body and garment in proportion; tracking runs on the raw frame. */
+:global(html[data-app]) .canvas {
+  object-fit: contain;
+}

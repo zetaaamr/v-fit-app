@@ -145,7 +145,8 @@ export function CameraTryOn({
   const activeColor =
     product.colors.find((c) => c.name === colorName) ?? product.colors[0];
   const colorHex = activeColor?.hex ?? '#7B6958';
-  const size: ClothingSize = selectedSize ?? 'M';
+  // state (not just the prop) so the Flutter app can change it without reloading the page
+  const [size, setSize] = useState<ClothingSize>(selectedSize ?? 'M');
 
   // ── 3D garment rig (rebuilt when the product / size changes) ────────────────
 
@@ -617,7 +618,11 @@ export function CameraTryOn({
     // In the Flutter WebView downloads do not work: hand the PNG to the app, which saves it.
     const app = vfitApp();
     if (app) {
-      app.postMessage(`capture:${canvas.toDataURL('image/png')}`);
+      try {
+        app.postMessage(`capture:${canvas.toDataURL('image/png')}`);
+      } catch {
+        app.postMessage('capture-failed');
+      }
       return;
     }
     const link = document.createElement('a');
@@ -625,6 +630,28 @@ export function CameraTryOn({
     link.href = canvas.toDataURL('image/png');
     link.click();
   }, [product.id]);
+
+  // V-FIT Flutter app: its native controls drive this page through window.vfit,
+  // and it is told the camera state so it can show its own start button / errors.
+  useEffect(() => {
+    if (!vfitApp()) return;
+    const w = window as Window & { vfit?: unknown };
+    w.vfit = {
+      start: startCamera,
+      capture,
+      setColor: (name: string) => setColorName(name),
+      setSize: (s: string) => {
+        if ((product.sizes as string[]).includes(s)) setSize(s as ClothingSize);
+      },
+    };
+    return () => {
+      delete w.vfit;
+    };
+  }, [startCamera, capture, product.sizes]);
+
+  useEffect(() => {
+    vfitApp()?.postMessage(`state:${cameraState}`);
+  }, [cameraState]);
 
   // ── Derived UI ────────────────────────────────────────────────────────────
 
