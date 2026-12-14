@@ -61,6 +61,10 @@ export interface CameraTryOnProps {
 
 type VfitWindow = Window & { __vfitStats?: Record<string, unknown> };
 
+/** JavaScript channel the V-FIT Flutter app injects into its WebView (absent in browsers). */
+const vfitApp = () =>
+  (window as Window & { VFitApp?: { postMessage(m: string): void } }).VFitApp;
+
 /** GPU name / cores / memory for picking the starting quality. */
 function readDeviceHints(): DeviceHints {
   let gpu = '';
@@ -101,6 +105,7 @@ export function CameraTryOn({
 
   const [cameraState, setCameraState] = useState<CameraState>('idle');
   const [mlState, setMLState] = useState<MLState>('idle');
+  const [webglError, setWebglError] = useState(false);
   const [confidence, setConfidence] = useState(0);
   const [viewName, setViewName] = useState('Depan');
   const [showGarment, setShowGarment] = useState(true);
@@ -381,6 +386,7 @@ export function CameraTryOn({
         overlayRef.current = new RigOverlay(w, h, rig);
       } catch (err) {
         console.error('[V-FIT] WebGL unavailable', err);
+        setWebglError(true);
         overlayRef.current = null;
       }
       return overlayRef.current;
@@ -397,6 +403,7 @@ export function CameraTryOn({
         faceOverlayRef.current = new FaceOverlay(w, h, glasses, engine.triangles);
       } catch (err) {
         console.error('[V-FIT] WebGL unavailable', err);
+        setWebglError(true);
         faceOverlayRef.current = null;
       }
       return faceOverlayRef.current;
@@ -591,11 +598,28 @@ export function CameraTryOn({
     };
   }, [cameraState]);
 
+  // Tell the V-FIT Flutter app (WebView channel) so it can offer its 2D fallback.
+  useEffect(() => {
+    const issue =
+      cameraState === 'denied' ? 'camera-denied'
+      : cameraState === 'error' ? 'camera-error'
+      : mlState === 'error' ? 'ml-error'
+      : webglError ? 'webgl-error'
+      : null;
+    if (issue) vfitApp()?.postMessage(issue);
+  }, [cameraState, mlState, webglError]);
+
   // ── Capture ───────────────────────────────────────────────────────────────
 
   const capture = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    // In the Flutter WebView downloads do not work: hand the PNG to the app, which saves it.
+    const app = vfitApp();
+    if (app) {
+      app.postMessage(`capture:${canvas.toDataURL('image/png')}`);
+      return;
+    }
     const link = document.createElement('a');
     link.download = `vfit-${product.id}-${Date.now()}.png`;
     link.href = canvas.toDataURL('image/png');
@@ -741,6 +765,15 @@ export function CameraTryOn({
               <p>
                 Model ML gagal dimuat. Jalankan <code>npm run setup:ml</code>{' '}
                 lalu refresh halaman.
+              </p>
+            </div>
+          )}
+
+          {cameraState === 'active' && webglError && (
+            <div className={styles.cameraOverlay}>
+              <p>
+                WebGL tidak tersedia di perangkat atau browser ini, jadi pakaian 3D
+                tidak bisa ditampilkan.
               </p>
             </div>
           )}

@@ -33,9 +33,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* In-app mode (opened by the V-FIT Flutter app with ?app=1): set before paint so the site nav never flashes. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(new URLSearchParams(location.search).get('app')==='1')sessionStorage.setItem('vfit-app','1');if(sessionStorage.getItem('vfit-app')==='1')document.documentElement.dataset.app='1'}catch(e){}",
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

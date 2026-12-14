@@ -1,0 +1,72 @@
+.fieldWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-primary);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+}
+
+.selectWrapper {
+  position: relative;
+}
+
+.select {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  color: var(--color-text-primary);
+  background-color: rgba(10, 18, 40, 0.62);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-10) 0 var(--space-4);
+  width: 100%;
+  height: 48px;
+  outline: none;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.select:hover:not(:focus):not(.error):not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+
+.select:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-subtle);
+}
+
+.select:disabled {
+  background-color: var(--color-surface-muted);
+  color: var(--color-disabled);
+  cursor: not-allowed;
+}
+
+.select.error {
+  border-color: var(--color-error);
+}
+
+.chevron {
+  position: absolute;
+  right: var(--space-4);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.errorMessage {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  color: var(--color-error);
+  line-height: var(--leading-normal);
+}

@@ -308,3 +308,13 @@ svg {
     padding-bottom: var(--mobile-nav-height);
   }
 }
+
+/* In-app mode (V-FIT Flutter WebView): the app has its own navigation. */
+html[data-app] body > nav {
+  display: none;
+}
+
+html[data-app] .page-wrapper {
+  padding-top: 0;
+  padding-bottom: 0;
+}

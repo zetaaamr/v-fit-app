@@ -1,0 +1,125 @@
+/* ==========================================================================
+   V-FIT – GLB Garment Loader
+   Loads real 3D garment GLB files from /public/models/garments/
+   These are SMPLX-rigged garments from TechAngelX/softwear – full body
+   avatar mesh with clothing. Falls back to procedural GarmentRig if GLB
+   is not available for the garment type.
+   ========================================================================== */
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { GarmentKind } from './garment-spec';
+import { autofitObject } from './autofit';
+import type { ProductCategory } from '@/types';
+
+/**
+ * Maps garment kind + category → GLB filename in /public/models/garments/
+ * Dataset source:
+ *   atldress.glb      → Suit with Corset (Skirt, Bolero, Brassiere, Corset, Shorts)
+ *   mondriandress.glb → Medieval Girl Outfit Thick
+ *   smartshirttop.glb → Medieval Girl Outfit Thin
+ */
+const GLB_MAP: Partial<Record<string, string>> = {
+  // Tops → medieval thin outfit (layered top)
+  'top:overshirt':    'smartshirttop.glb',
+  'top:blazer':       'smartshirttop.glb',
+  'outerwear:blazer': 'smartshirttop.glb',
+  // Dresses → suit with corset (detailed 7-piece outfit)
+  'dress:slipDress':  'atldress.glb',
+  'dress:wrapDress':  'mondriandress.glb',
+  // bottom/* → null (use procedural GarmentRig)
+};
+
+export interface GlbLoadResult {
+  /**
+   * The raw GLTF object. Caller must add gltf.scene to their own scene.
+   * Do NOT clone – SkinnedMesh cloning is unreliable. Each call returns
+   * the same cached gltf; callers should not share scenes simultaneously.
+   */
+  gltf: GLTF;
+  /** Total model height in world units (Y axis) */
+  height: number;
+  /** Y coordinate of model's vertical center */
+  centerY: number;
+}
+
+const loader = new GLTFLoader();
+/** Promise cache keyed by URL – raw gltf, NOT pre-processed */
+const cache = new Map<string, Promise<GlbLoadResult>>();
+
+function glbFile(kind: GarmentKind, category: ProductCategory): string | null {
+  return GLB_MAP[`${category}:${kind}`] ?? null;
+}
+
+function loadRaw(url: string): Promise<GlbLoadResult> {
+  if (!cache.has(url)) {
+    cache.set(
+      url,
+      new Promise<GlbLoadResult>((resolve, reject) => {
+        loader.load(
+          url,
+          (gltf) => {
+            const scene = gltf.scene;
+
+            // Material quality settings
+            scene.traverse((obj) => {
+              if (obj instanceof THREE.Mesh) {
+                obj.castShadow = true;
+                obj.receiveShadow = true;
+                const mats = Array.isArray(obj.material)
+                  ? obj.material
+                  : [obj.material];
+                mats.forEach((m) => {
+                  if (m instanceof THREE.MeshStandardMaterial) {
+                    m.envMapIntensity = 0.6;
+                    m.needsUpdate = true;
+                  }
+                });
+              }
+            });
+
+            // Center X/Z, feet at Y=0, height 2.0 world units (human scale)
+            const { height, centerY } = autofitObject(scene, 2.0);
+            resolve({ gltf, height, centerY });
+          },
+          undefined,
+          reject
+        );
+      })
+    );
+  }
+  return cache.get(url)!;
+}
+
+/**
+ * Load a GLB garment for the given kind+category.
+ * Returns null if no GLB is mapped → caller should use procedural fallback.
+ *
+ * Returns the raw cached GlbLoadResult. The caller is responsible for adding
+ * gltf.scene to their Three.js scene and removing it on cleanup.
+ */
+export function loadGarmentGlb(
+  kind: GarmentKind,
+  category: ProductCategory
+): Promise<GlbLoadResult> | null {
+  const file = glbFile(kind, category);
+  if (!file) return null;
+  return loadRaw(`/models/garments/${file}`);
+}
+
+/** Apply a hex color to all MeshStandardMaterial instances in a subtree */
+export function applyColor(root: THREE.Object3D, hexColor: string): void {
+  const col = new THREE.Color(hexColor);
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach((m) => {
+        if (m instanceof THREE.MeshStandardMaterial) {
+          m.color.set(col);
+          m.needsUpdate = true;
+        }
+      });
+    }
+  });
+}
